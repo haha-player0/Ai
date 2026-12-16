@@ -27,15 +27,16 @@ class EvaluationTests(unittest.TestCase):
         self.assertFalse(immediate_change('jadwal kelas dipindahkan bulan depan'))
         self.assertEqual(d.policy('pesan',d.N,.97,'Belajar',text='voucher berakhir'),'Tahan')
 
-    def test_sms_no_automatic_label(self):
+    def test_sms_proposal_seed(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path
         with TemporaryDirectory() as tmp:
             src=Path(tmp)/'source.csv'
-            src.write_text('Teks,label\ntes,1\ncontoh,2\n',encoding='utf8')
+            src.write_text('Teks,label\ntes,1\ncontoh,2\nbiasa,0\n',encoding='utf8')
             out=Path(tmp)/'out.csv'
             d.prepare_sms(src,out)
-            self.assertTrue(d.pd.read_csv(out).final.isna().all())
+            labels=d.pd.read_csv(out).final.fillna('').tolist()
+            self.assertEqual(labels,[d.N,d.N,''])
 
     def test_cluster_interval(self):
         rows=[dict(participant=p) for p in ('A','A','B','B')]

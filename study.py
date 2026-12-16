@@ -24,13 +24,19 @@ def analyse():
     data=pd.read_csv(path)
     if not data.consent.eq(1).all(): raise ValueError('Periksa persetujuan')
     if not 10<=data.id.nunique()<=20 or len(data)!=2*data.id.nunique(): raise ValueError('Periksa pasangan')
+    if set(data.condition)!={'control','deepfocus'} or set(data.period)!={1,2}:
+        raise ValueError('Kondisi atau periode tidak sesuai')
+    if data.duplicated(['id','condition']).any() or data.duplicated(['id','period']).any():
+        raise ValueError('Setiap peserta harus menyelesaikan kedua kondisi secara bergantian')
+    if abs((data.period.eq(1)&data.condition.eq('control')).sum()*2-data.id.nunique())>1:
+        raise ValueError('Urutan kondisi tidak seimbang')
     for metric in measures:
         a=data.pivot(index='id',columns='condition',values=metric)
         delta=a.deepfocus-a.control
         if not np.isfinite(delta).all(): raise ValueError('Lengkapi data pasangan')
         p=1. if delta.eq(0).all() else wilcoxon(delta,alternative='two-sided').pvalue
         print(metric,'median selisih DeepFocus − kontrol',delta.median(),'p',p)
-    x=data.loc[data.condition=='deepfocus',items]
+    x=data.loc[data.condition=='deepfocus',items].astype(float)
     if not x.isin(range(1,6)).all().all(): raise ValueError('SUS harus 1–5')
     sus=((x.iloc[:,::2]-1).sum(axis=1)+(5-x.iloc[:,1::2]).sum(axis=1))*2.5
     print('Median SUS DeepFocus',sus.median())

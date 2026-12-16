@@ -1,8 +1,16 @@
-# DeepFocus · Kelompok 10
+# DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa
 
 Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka demo sintetis di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/deepfocus-context/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
 
 **Eksperimen belum lolos target 95% per fungsi. Jangan merge.** Baca [catatan eksperimen dan protokol lapangan](EXPERIMENTS.md).
+
+## Cakupan proposal Kelompok 10
+
+- Gerbang pesan memprediksi Urgen, Penting–tunda, atau Tidak penting. Isi pesan tertahan masuk digest di memori tab. Daftar nama samaran prioritas tetap di tab dan hanya status prioritas diteruskan ke server lokal.
+- Klasifikasi halaman dikenakan pada judul dan domain. Gunakan tabel enam kelas di bawah. Keluaran simulasi adalah Izinkan, Peringatkan, atau Blokir. Override berlaku untuk percobaan itu saja.
+- Pencegahan doomscrolling merupakan tambahan yang dipertahankan. Batas 4 dan 6 perpindahan hanya berlaku pada feed pendek simulasi. Istirahat melonggarkan kebijakan pesan dan halaman, sementara pengaman scrolling tetap bekerja secara independen.
+- Timer sesi tetap berjalan saat jeda. Anggaran jeda dapat diatur dari awal, default lima menit. Kembali fokus lebih awal menyisakan sisa anggaran. Mode Istirahat tersendiri mengikuti durasi sesi.
+- Evaluasi proposal mengukur macro-F1 pesan ≥0,85, recall Urgen ≥0,90, akurasi halaman ≥0,85 dan inferensi ≤1 detik. Syarat rilis tambahan pengguna tetap ≥95% per fungsi pada data nyata. Tidak ada rilis otomatis.
 
 ## Aplikasi web lokal
 
@@ -41,12 +49,12 @@ Mode Belajar dan Riset sementara memakai aturan yang sama. Fragmentation Index =
 
 ## Pelatihan lokal dengan data nyata
 
-Jangan commit data mentah, data responden, nama, log, atau hasil pribadi. Jalankan **python prepare.py** untuk membuat formulir kosong dan mengunduh sumber publik ke private/. Bila unduhan gagal, simpan [Kamus Alay](https://github.com/nasalsabila/kamus-alay/blob/master/colloquial-indonesian-lexicon.csv) sebagai private/kamus.csv (kolom slang dan formal) dan ekstrak [SMS Spam Indonesia](https://www.kaggle.com/datasets/bobsteward/dataset-sms-spam-indonesia) ke private/raw_sms.csv (Teks dan label). Jalankan ulang. Verifikasi versi, lisensi dan jumlah baris masing-masing. Skrip mempertahankan satu padanan per kata. Versi sumber dapat berbeda dari angka proposal. Demo menyertakan kamus mini.
+Jangan commit data mentah, data responden, nama, log, atau hasil pribadi. Jalankan **python prepare.py** untuk membuat formulir kosong dan mengunduh sumber publik ke private/. Bila unduhan gagal, simpan [Kamus Alay](https://github.com/nasalsabila/kamus-alay/blob/master/colloquial-indonesian-lexicon.csv) sebagai private/kamus.csv (kolom slang dan formal) dan ekstrak [SMS Spam Indonesia](https://www.kaggle.com/datasets/bobsteward/dataset-sms-spam-indonesia) ke private/raw_sms.csv (Teks dan label). Jalankan ulang. Verifikasi versi, lisensi dan jumlah baris masing-masing. Skrip mempertahankan satu padanan per kata. Apabila sumber asli sudah tersedia sebagai test_input.csv, skrip menggunakan berkas itu. Versi sumber dapat berbeda dari angka proposal. Demo menyertakan kamus mini.
 
-- private/sms.csv hanya untuk train. Semua SMS memerlukan anotasi urgensi baru. Kategori spam tidak dipakai sebagai label urgensi. Simpan anotasi independen dan isi final setelah rekonsiliasi. Gabungkan ID grup untuk SMS berpola sama, periksa nama yang tersisa, dan tangani duplikat konflik. File SMS opsional bila hanya ingin melatih data responden.
+- private/sms.csv hanya untuk train. Label 1 dan 2 (penipuan/promo) dipetakan ke Tidak penting sebagai label awal di seed_label dan final sesuai proposal. Kolom tersebut bukan penilaian manusia. SMS biasa membutuhkan dua anotator dan final. Jangan gunakan prediksi model sebagai anotasi. Simpan anotasi independen dan isi final setelah rekonsiliasi. Gabungkan ID grup untuk SMS berpola sama, periksa nama yang tersisa, dan tangani duplikat konflik. File SMS opsional bila hanya ingin melatih data responden.
 - private/pesan.csv menargetkan sekitar 1.500 pesan terkini. private/halaman.csv menargetkan 1.200 halaman. Hanya masukkan data yang sudah dianonimkan dengan persetujuan tertulis. Ganti nama orang dan institusi sensitif sebelum memasukkan data. Filter otomatis sebatas pola nomor, email, tautan, akun dan nama dalam private/names.txt (opsional, satu per baris). Periksa hasil secara manual.
 - Gunakan CSV UTF-8. text berisi pesan atau judul. domain hanya untuk halaman, gunakan host tanpa path, akun atau parameter. group adalah kode templat yang sama untuk semua parafrasa termasuk lintas sumber. register misalnya formal, gaul, campuran atau daerah. priority 1 jika prioritas, selain itu 0. consent harus 1 untuk responden.
-- Dua anotator mengisi label_a dan label_b secara independen tanpa melihat prediksi. Untuk responden, sistem menghitung Cohen’s κ per tugas sebelum rekonsiliasi, menolak κ < 0,70 dan membutuhkan final jika berbeda. κ tidak dihitung pada demo atau SMS lama. Jika rendah, perjelas pedoman dan anotasi ulang. Jangan menyalin label satu sama lain.
+- Dua anotator mengisi label_a dan label_b secara independen tanpa melihat prediksi. Untuk responden, sistem menghitung Cohen’s κ per tugas sebelum rekonsiliasi, menolak κ < 0,70 dan membutuhkan final jika berbeda. κ dihitung juga untuk SMS biasa beranotasi bila sampelnya memadai. Kelas awal promosi dan penipuan tidak ikut menghitung κ. Jika rendah, perjelas pedoman dan anotasi ulang. Jangan menyalin label satu sama lain.
 - Jalankan **python app.py --real** setelah data siap. Gunakan hanya data terkini yang mewakili populasi target. Kode tidak dapat membuktikan asal, kebaruan, atau persetujuan berdasarkan CSV. Periksa ukuran sampel dan distribusi sebelum menafsirkan hasil.
 
 ### Pedoman label
@@ -69,7 +77,9 @@ Nilai tujuan utama judul sebelum domain. Pesan atasan tidak otomatis Urgen. Jika
 
 Setelah normalisasi dan deduplikasi, cari pemisahan grup mendekati 70/15/15 pada data responden yang meminimalkan selisih proporsi tiap kelas. Tambahkan SMS lama ke train saja. Periksa ukuran aktual karena pembulatan grup dan tambahan SMS mengubah rasio total. Lima fold berkelompok di train memilih parameter berdasarkan macro-F1. TF-IDF di-fit ulang per fold. Validasi memilih model dan ambang Urgen berdasarkan recall sampai 0,90 lalu macro-F1. Untuk halaman gunakan akurasi. Test tidak menentukan pemenang.
 
-Dalam demo, results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu sampai 100 input. Target proposal lama dicatat terpisah. Dalam mode --real, hasil disimpan untuk validasi saja. Uji eksternal melalui field.py memakai model demo beku, bukan hasil --real. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
+Dalam demo, results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu seluruh input uji. Jika nilai validasi seri, dipakai macro-F1 CV terbaik. Dalam mode --real, hasil disimpan untuk validasi saja. Uji eksternal melalui field.py memakai model demo beku, bukan hasil --real. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
+
+Untuk evaluasi akhir model responden, bekukan kode, versi lingkungan dan data anonim. Jalankan `python final_test.py pesan` dan `python final_test.py halaman` masing-masing sekali. Hanya 15% data responden yang disisihkan dipakai untuk pengujian. Skrip menolak menimpa laporan di private/evaluation. Periksa hasil per kelas, per ragam bahasa, selisih dengan aturan dan ketidakpastian. Jangan ulangi tuning pada hasil tersebut. Perubahan data atau versi pustaka dapat mengubah pembagian, jadi pertahankan versi selama eksperimen.
 
 ## Uji pengguna
 

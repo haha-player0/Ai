@@ -24,7 +24,8 @@ print(hasil['action'], '·',hasil['count'],'perpindahan · pembatasan',hasil['re
 '''
 cells[11]['source']=(header+code('activity')+'\n'+footer).splitlines(True)
 cells[7]['source']=[s.replace('prioritas,panggilan))','prioritas,panggilan,pesan))') for s in cells[7]['source']]
-cells[0]['source'][1]='**Belum tervalidasi di lapangan.** Demo memakai 180 contoh per tugas serta 18 pesan dan 36 halaman tambahan khusus pelatihan. Semua angka pada notebook adalah simulasi. Target rilis ≥95% per fungsi dan per keputusan akhir. Tabel di bawah mencatat sasaran proposal lama.\n'
+cells[0]['source'][1]='**Belum tervalidasi di lapangan.** Demo memakai 180 contoh per tugas serta 18 pesan dan 36 halaman tambahan khusus pelatihan. Semua angka pada notebook adalah simulasi. Target rilis ≥95% per fungsi dan per keputusan akhir. Tabel di bawah mencatat sasaran proposal kelompok.\n'
+cells[0]['source'][0]='# DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa\n'
 env={}
 for cell in cells:
     if cell['cell_type']!='code':continue

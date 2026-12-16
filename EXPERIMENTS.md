@@ -2,6 +2,16 @@
 
 **Status tertahan.** Belum tersedia pengujian lapangan berlabel untuk satu pun dari tiga fungsi. Jangan merge ke main. Target 95% berlaku terpisah pada klasifikasi dan tindakan yang dipertahankan. Periksa juga kelas minoritas, dampak kesalahan, interval ketidakpastian dan keterwakilan. Tidak ada fitur yang dihapus. Tidak ada data pribadi yang disertakan.
 
+## Penyesuaian dengan Proposal Aol AI.docx
+
+Acuan utama adalah bagian 3, 5, 6, 7, 8 dan 9 proposal asli Kelompok 10. Dua model teks tetap wajib. Detektor transisi video pendek tetap menjadi fitur tambahan. Bagian eksperimen terdahulu di bawah mencatat konfigurasi historis.
+
+- Model demo kini dipilih dengan prosedur yang sama seperti model responden, melalui validasi setelah CV berkelompok untuk empat algoritma. Demo sintetis saat ini memilih Logistic Regression untuk pesan dan Naive Bayes untuk halaman. Data pengembangan dan tantangan sebelumnya telah dilihat dan tidak dianggap pengujian akhir.
+- Dari 1.143 SMS, sesudah normalisasi tersisa 1.135 teks unik. Sesuai proposal, 568 promosi atau penipuan diberi label awal Tidak penting khusus training dan 567 SMS biasa menunggu anotasi. Tidak ada SMS tersebut dalam demo. Kamus lokal memiliki 4.205 entri unik, berbeda dari angka 3.592 dalam proposal. Sumber tidak dipangkas untuk menyamakan jumlah.
+- Pengujian regresi teks sintetis bawaan masing-masing berisi 27 contoh. Macro-F1 pesan 1,00 dibanding 0,783 untuk aturan. Akurasi halaman 1,00 dibanding 0,741 untuk aturan. Hasil yang tinggi pada templat ini tidak bertahan pada contoh lain.
+- Pada 30+24 pesan tantangan, 44/54 label benar dan 44/54 tindakan benar. Recall klasifikasi Urgen 13/18. Semua 18 pesan urgen dikirim karena ada jalur pengaman. Sepuluh dari 36 pesan nonurgen ikut terkirim. Pada 18 halaman tantangan, 10 label dan 11 tindakan benar. Model sebelumnya yang dipilih manual menghasilkan 45/54 label pesan benar dan 46/54 tindakan benar. Penyesuaian ini memperjelas proses seleksi model tanpa meningkatkan kinerja pada set tantangan.
+- Data responden terkini serta uji dua periode 10–20 mahasiswa dengan persetujuan tertulis belum tersedia. Test teknis dengan data buatan tidak menggantikan uji peserta. Jangan merge ke main.
+
 ## Revisi detektor per 17 Desember 2026
 
 Aturan produk menghitung perpindahan short-form yang dikonfirmasi. Indikator operasional ini belum membuktikan distraksi subjektif. Keputusan keempat Warn, keenam Restrict selama 120 detik. Perpindahan kelima memberi kesempatan pengguna berhenti. Dua perpindahan tambahan dan 120 detik adalah pilihan eksperimen. Tidak ada syarat durasi, laju, skor model, profil, niat awal atau waktu sejak istirahat. Identitas fitur dan event perpindahan menjadi input. Respons pengguna menentukan eskalasi. Tim dapat menilai apakah pengguna merasa terdistraksi melalui studi terpisah tanpa memasukkan jawaban ke detektor.
