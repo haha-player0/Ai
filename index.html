@@ -13,23 +13,30 @@
 <small>Input manual · Bisa digunakan di luar sesi fokus. Aplikasi tidak memantau HP.</small>
 <form id="scrollform">
 <div class="grid">
-<label>Durasi (menit)<br><input id="duration" type="number" min="1" max="120" required value="45"></label>
+<label>Profil<br><select id="profile"><option value="student">Mahasiswa</option><option value="worker">Pekerja kantoran</option></select></label>
+<label>Aplikasi<br><select id="platform"></select></label>
+<label>Aktivitas<br><select id="activity" style="max-width:100%"></select></label>
+<label>Tujuan saat ini<br><select id="intent"><option value="unknown">Belum diketahui</option><option value="aligned">Masih sesuai tujuan</option><option value="lost">Sudah kebablasan</option></select></label>
+</div>
+<p><small id="guide"></small></p>
+<div class="grid">
+<label>Durasi aktivitas (menit)<br><input id="duration" type="number" min="1" max="1440" required value="45"></label>
 <label>Scroll per menit<br><input id="speed" type="number" min="0" max="80" required value="35"></label>
-<label>Menit sejak jeda<br><input id="since" type="number" min="0" max="120" required value="50"></label>
-<label>Jenis aplikasi<br><select id="category"><option value="social">Media sosial</option><option value="video">Video</option><option value="news">Berita</option><option value="messaging">Pesan</option></select></label>
+<label>Menit sejak jeda<br><input id="since" type="number" min="0" max="1440" required value="50"></label>
 </div>
 <p><label><input id="unplanned" type="checkbox" checked> Dibuka tanpa rencana</label></p>
-<label>Batas pribadi (menit, opsional) <input type="number" id="limit" min="1" max="120" placeholder="mis. 20"></label>
+<label>Batas pribadi (menit, opsional) <input type="number" id="limit" min="1" max="1440" placeholder="mis. 20"></label>
 <p><button id="evaluate">Cek pola scrolling</button></p>
 </form>
 <p role="status" id="risk"></p>
+<div id="confirmGoal" hidden><button id="aligned">Masih sesuai tujuan</button> <button id="lost">Sudah kebablasan</button></div>
 <div id="choices" hidden><button id="rest">Jeda 2 menit</button> <button id="skip">Lanjut</button> <button id="dismissNow">Tutup</button></div>
 <p id="countdown" hidden><b id="remaining"></b> <button id="stoprest">Akhiri jeda</button></p>
 <p id="follow" role="status" hidden>Masih scrolling tanpa tujuan? <button id="again">Jeda 2 menit</button> <button id="dismiss">Selesai</button></p>
-<small id="training">Model awal sintetis. Skor ≥50% memicu saran. Batas pribadi selalu diutamakan. Jeda tidak mengubah timer fokus.</small>
+<small id="training">Model awal sintetis. Keputusan mempertimbangkan aktivitas dan tujuan. Jeda tidak mengubah timer fokus.</small>
 <details><summary>Latih dengan sesi saya (opsional)</summary>
-<p>Gunakan satu profil lokal per orang. Isi data sesi di atas, lalu nilai sendiri sebelum mengecek skor. Catat juga sesi normal. Satu catatan per sesi nyata.</p>
-<label><input type="checkbox" id="consent"> Saya setuju menyimpan 5 input dan label di SQLite lokal.</label>
+<p>Gunakan satu profil lokal per orang. Isi data sesi di atas, lalu nilai sendiri sebelum mengecek skor. Catat juga sesi sesuai tujuan. Satu catatan per sesi nyata.</p>
+<label><input type="checkbox" id="consent"> Saya setuju menyimpan data perilaku, profil, aplikasi, aktivitas dan label di SQLite lokal.</label>
 <p><button id="normal">Sesuai tujuan</button> <button id="excess">Kebablasan tanpa tujuan</button></p>
 <small>Mulai 60 catatan, 25% terakhir dipakai untuk validasi. Model pribadi hanya aktif jika sampel kedua kelas cukup dan macro-F1 serta recall minimal 70%.</small>
 <p><button id="clearScroll">Hapus semua catatan scrolling</button></p>
@@ -92,21 +99,46 @@ function resetFollow(){
  clearTimeout(followTimer)
  $('follow').hidden=true
 }
+const catalog={{CATALOG}}
+$('platform').replaceChildren(...Object.keys(catalog).map(x=>new Option(x,x)))
+function guide(){
+ const early=$('profile').value==='student' && ['Instagram','TikTok'].includes($('platform').value)
+ $('guide').textContent='Hitung sejak aktivitas terakhir dimulai. Feed diperiksa mulai menit ke-'+(early?5:10)+' jika tujuan belum jelas. Durasi model dibatasi 120 menit, batas pribadimu memakai durasi penuh.'
+}
+function changeActivity(){
+ $('duration').value=''
+ $('speed').value=''
+ $('intent').value='unknown'
+ $('unplanned').checked=false
+}
+function populate(){
+ $('activity').replaceChildren(...catalog[$('platform').value].map(x=>new Option(x,x)))
+ guide()
+}
+populate()
+$('platform').onchange=()=>{populate();changeActivity()}
+$('activity').onchange=changeActivity
+$('profile').onchange=guide
+for(const id of ['aligned','lost']) $(id).onclick=()=>{$('intent').value=id;$('scrollform').requestSubmit()}
+let revision=0
 function scrollInput(){
  return {duration:$('duration').valueAsNumber,speed:$('speed').valueAsNumber,
-  since_break:$('since').valueAsNumber,unplanned:$('unplanned').checked,app:$('category').value,
+  since_break:$('since').valueAsNumber,unplanned:$('unplanned').checked,platform:$('platform').value,activity:$('activity').value,profile:$('profile').value,intent:$('intent').value,
   limit:$('limit').value?$('limit').valueAsNumber:null}
 }
-$('scrollform').oninput=()=>{resetFollow();$('choices').hidden=true;$('risk').textContent='';$('saved').textContent=''}
+$('scrollform').oninput=()=>{revision++;$('confirmGoal').hidden=true;resetFollow();$('choices').hidden=true;$('risk').textContent='';$('saved').textContent=''}
 $('scrollform').onsubmit=async e=>{
  e.preventDefault()
  resetFollow()
+ const ticket=++revision
  const r=await api('scroll',scrollInput())
+ if(ticket!==revision)return
+ $('confirmGoal').hidden=!['check','risk'].includes(r.action)
  followSeconds=r.followup
  const t=r.training
  const name=t.status==='personal'?'Model pribadi':'Model sintetis'
  $('training').textContent=t.n+' catatan lokal • '+(t.status==='personal'?'Validasi pribadi aktif':t.status==='validation_low'?'Validasi belum memenuhi syarat':t.status==='need_both_classes'?'Kedua label belum cukup':'Belum cukup data pribadi')+(t.validation_size?' • macro-F1 '+t.macro_f1.toFixed(2)+' • recall '+t.recall.toFixed(2):'')
- $('risk').textContent=name+' · '+(100*r.score).toFixed(1)+'% · '+r.advice
+ $('risk').textContent=r.advice+(r.action==='risk'?' ('+name+', skor '+(100*r.score).toFixed(1)+'/100)':'')
  $('choices').hidden=!r.remind
  $('skip').textContent=followSeconds?'Tanya lagi 30 detik':'Lanjut'
  $('dismissNow').hidden=!followSeconds
@@ -123,7 +155,7 @@ $('excess').onclick=()=>saveSession('doomscrolling')
 $('clearScroll').onclick=async()=>{
  if(!confirm('Hapus semua contoh scrolling lokal?'))return
  await api('clear_scroll',{confirm:true})
- resetFollow();$('choices').hidden=true;$('risk').textContent=''
+ $('confirmGoal').hidden=true;resetFollow();$('choices').hidden=true;$('risk').textContent=''
  $('training').textContent='Model sintetis';$('saved').textContent='Semua catatan scrolling dihapus.'
 }
 $('skip').onclick=()=>{
@@ -134,7 +166,7 @@ $('skip').onclick=()=>{
 $('again').onclick=()=>$('rest').click()
 $('dismiss').onclick=$('dismissNow').onclick=()=>{resetFollow();$('choices').hidden=true;$('risk').textContent='Pengingat ditutup.'}
 $('rest').onclick=()=>{
- resetFollow()
+ $('confirmGoal').hidden=true;resetFollow()
  $('choices').hidden=true
  $('evaluate').disabled=true
  $('countdown').hidden=false
