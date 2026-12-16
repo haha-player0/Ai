@@ -79,7 +79,11 @@ Buka bagian 6 di Colab atau kartu Anti-doomscrolling di web, termasuk sebelum me
 
 ### Cara kerja pengingat
 
-Model memberi saran ringan pada skor ≥50%. Batas menit opsional selalu berlaku saat input diperiksa. Tidak ada pemantauan tab lain, ponsel, atau timer pemakaian otomatis. Pada sesi sosial/video ≥15 menit yang memicu saran, pengguna bisa memilih satu cek ulang setelah 30 detik, jeda dua menit, atau tutup. Cek ulang hanya menanyakan apakah pengguna masih scrolling. Timer jeda tidak mengubah mode fokus. Di Colab sel terakhir sudah mandiri dan hanya menjalankan simulasi.
+Di Windows jalankan Mulai.bat dari folder hasil ekstraksi dengan Python 3.12. Buka http://127.0.0.1:8765 setelah server siap.
+
+Form utama menggunakan konteks aktivitas. Ringkasan tim dari 1.000 responden gabungan menyebut Instagram 95% dan TikTok sekitar 98% terkait doomscrolling pada mahasiswa. Angka TikTok adalah perkiraan dari 2% aktivitas lain. Edukasi YouTube 20% dan Marketplace Facebook 15% tidak menentukan proporsi doomscrolling. Data mentah belum tersedia. Angka tersebut menentukan prioritas pengecekan saja, tanpa menjadi label pelatihan. Pekerja memakai aturan umum.
+
+Saat tujuan belum jelas, ambang cek feed adalah 5 menit untuk Instagram dan TikTok mahasiswa, 10 menit untuk feed lain. Angka waktu ini asumsi desain. Peringatan risiko memerlukan skor model ≥50%, pembukaan tanpa rencana dan scroll aktif pada feed setelah ambang. Konteks lain hanya memicu pertanyaan jika sinyal yang sama muncul setelah 10 menit. Tujuan yang dikonfirmasi mengesampingkan prediksi. Pengingat batas pribadi terpisah dari prediksi. Hitung durasi dari awal aktivitas saat ini. Input hingga 1.440 menit diterima, sedangkan fitur durasi model dibatasi 120 menit. Angka benchmark lama hanya mengevaluasi model sintetis. Batas menit opsional selalu berlaku saat input diperiksa. Tidak ada pemantauan tab lain, ponsel, atau timer pemakaian otomatis. Pada sesi sosial/video ≥15 menit yang memicu peringatan risiko, pengguna bisa memilih satu cek ulang setelah 30 detik, jeda dua menit, atau tutup. Cek ulang hanya menanyakan apakah pengguna masih scrolling. Timer jeda tidak mengubah mode fokus. Di Colab sel terakhir sudah mandiri dan hanya menjalankan simulasi.
 
 ### Data lapangan untuk cek ulang
 
@@ -101,6 +105,18 @@ Tidak ada angka akurasi doomscrolling manusia dari simulasi ini. Skor tidak meng
 
 ### Personalisasi lokal
 
-Gunakan satu instalasi per orang. Buka “Latih dengan sesi saya” dan nilai sesi nyata sebelum melihat skor. Catat sesi normal maupun kebablasan, satu kali per sesi. Persetujuan diperlukan setiap kali menyimpan. Hanya lima fitur dan label masuk tabel scroll_samples di focus.sqlite, tanpa isi halaman. Tanpa pilihan simpan, input scrolling tidak disimpan. Tombol hapus membersihkan contoh scrolling untuk seluruh profil lokal dan tidak menghapus log fokus. Jangan gunakan profil bersama.
+Gunakan satu instalasi per orang. Buka “Latih dengan sesi saya” dan nilai sesi nyata sebelum melihat skor. Catat sesi sesuai tujuan maupun kebablasan, satu kali per sesi. Persetujuan diperlukan setiap kali menyimpan. Lima fitur model, durasi asli, profil, platform, aktivitas dan label masuk tabel scroll_samples di focus.sqlite, tanpa isi halaman. Tanpa pilihan simpan, input scrolling tidak disimpan. Tombol hapus membersihkan contoh scrolling untuk seluruh profil lokal dan tidak menghapus log fokus. Jangan gunakan profil bersama.
 
 Mulai 60 contoh, evaluasi model lokal terhadap 25% sesi terbaru, dengan sedikitnya 10 sampel tiap kelas di train dan 5 di validasi. Jika macro-F1 dan recall positif masing-masing ≥0,70, model dilatih ulang memakai semua contoh pribadi. Jika belum memenuhi syarat, aplikasi menampilkan status dan menggunakan demo sintetis. Ini syarat percobaan, bukan jaminan akurasi. Untuk laporan final gunakan sesi prospektif terpisah yang belum dipakai memilih model. Skor dan prediksi tidak pernah menjadi label otomatis.
+
+### Evaluasi aturan konteks • 17 Desember 2026
+
+Jalankan `python benchmark_context.py` untuk membandingkan model dan keputusan akhir pada sesi yang sama. Dari 50.000 sesi sintetis (seed 19643), ambil 24.946 sesi sosial/video. Pemetaan uji menganggap semua sesi sosial sebagai feed Instagram dan video sebagai Shorts, dengan tujuan belum diketahui dan tanpa batas waktu pribadi. Kedua profil diuji pada baris yang sama. Hanya tindakan risk dihitung sebagai alarm. Pertanyaan cek tujuan dihitung terpisah dan bisa mengganggu pengguna. Angka ini tidak mengukur kinerja pada manusia atau distribusi aplikasi sesungguhnya.
+
+| Keputusan | Akurasi | Precision | Recall | Alarm keliru | Terlewat | Cek tujuan |
+|---|---:|---:|---:|---:|---:|---:|
+| Model sebelum aturan | 66,98% | 66,81% | 60,44% | 3.554 | 4.682 | 0 |
+| Mahasiswa | 62,13% | 67,30% | 39,24% | 2.257 | 7.191 | 14.158 |
+| Pekerja | 61,83% | 67,63% | 37,51% | 2.125 | 7.396 | 12.469 |
+
+Uji ulang HTTP mode Belajar pada kasus simulasi lama menghasilkan 47/60 label pesan dan 50/60 label halaman benar. Seluruh 20 pesan urgen terkirim, termasuk lima yang tidak dikenali model sebagai urgen. Sebanyak 17/40 pesan nonurgen ikut terkirim. Set uji ini sudah pernah dipakai. Validasi lapangan tetap memerlukan label pengguna per sesi.
