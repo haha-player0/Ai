@@ -2,3 +2,10 @@ focus_pilot_outputs/
 .ipynb_checkpoints/
 *.joblib
 .env
+
+private/
+results/
+*.sqlite*
+__pycache__/
+*.csv
+.venv/

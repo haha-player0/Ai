@@ -1,23 +1,74 @@
-# Attention Fragmentation
+# DeepFocus · Kelompok 10
 
-[Demo di Google Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/main/Attention_Fragmentation.ipynb) · COMP6056001
+Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka demo sintetis di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/main/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
 
-## Cara mencoba
+## Aplikasi web lokal
 
-1. Buka notebook dan pilih Runtime → Run all. Untuk menghindari perubahan pada salinan tim, gunakan File → Save a copy in Drive.
-2. Di bagian 4, jalankan “Simulasi pesan masuk” dengan pesan bawaan. Lalu coba “flash sale mulai sekarang” dari commercial. Ulangi dengan mode fokus mati dan lihat perubahan tindakan. Hanya gunakan pesan fiktif.
-3. Di “Simulasi sesi scrolling”, bandingkan pengaturan awal dengan 2 menit, 1 scroll per menit, tanpa_rencana mati, 2 menit sejak jeda, dan messaging. Jalankan ulang sel setelah mengubah nilai.
-4. Lihat tabel di bagian 5. Output CSV dan model disimpan sementara di focus_pilot_outputs. Unduh sebelum runtime berakhir.
+Dari folder repo dengan Python 3.12, gunakan virtual environment baru.
 
-## Hasil pilot sintetis
+```sh
+python -m venv .venv
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+# Untuk macOS atau Linux gunakan source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest
+python app.py
+```
 
-| Tugas | Pilihan berdasarkan macro F1 validasi | Akurasi uji | Macro F1 uji |
-| --- | --- | ---: | ---: |
-| Deteksi scrolling | Random Forest | 63,56% | 0,633 |
-| Prioritas pesan | Logistic Regression | 90,28% | 0,900 |
+Setelah training selesai, buka http://127.0.0.1:8765 di komputer yang sama. Tekan Ctrl+C untuk berhenti. Model dilatih ulang saat aplikasi dijalankan. Mode default memakai 180 pesan dan 180 pasangan judul/domain sintetis. Masing-masing berasal dari 60 templat. Hasil hanya untuk pemeriksaan fungsi. Jangan menggunakannya untuk menyimpulkan akurasi dunia nyata.
 
-Model dibandingkan dengan prediksi kelas mayoritas. Data sesi dibagi secara stratifikasi. Pola kalimat pesan dipisah antar set. Dalam simulasi semua pesan uji saat fokus aktif, 2 dari 48 pesan mendesak tertunda dan 26 dari 96 pesan lain tetap muncul. Variasi pesan berbagi pola, sehingga sampel tidak independen. Angka ini belum mengukur dampak pada manusia.
+1. Pilih Belajar dan timer 20 menit. Coba “promo gratis ongkir”, lalu ulangi dengan Prioritas. Buka digest untuk membaca pesan tertahan.
+2. Cek “feed teman” di instagram.com. Pilih Istirahat 5 menit dan cek ulang. Jeda berakhir otomatis saat anggaran habis atau sesi selesai. Pengguna bisa kembali lebih awal.
+3. Koreksi label dengan menu Salah? atau pilih Izinkan sekali. Koreksi disimpan untuk ditinjau, tidak melatih ulang model secara otomatis.
+4. Akhiri sesi untuk membuka digest. Sesi baru atau refresh menghapus isi digest dari tampilan. Aplikasi adalah simulasi input manual. Tidak ada akses ke WhatsApp, tab browser, atau notifikasi sistem.
 
-## Batasan dan pengembangan
+SQLite lokal di focus.sqlite menyimpan ID acak, waktu relatif, mode, jenis event, label, skor, keputusan dan koreksi. Teks, domain dan identitas kontak tidak dicatat. Hapus file tersebut setelah aplikasi ditutup sesuai masa retensi yang disepakati. Simpan folder proyek di luar sinkronisasi cloud.
 
-Demo memproses input manual. Tidak membaca HP, memblokir aplikasi, atau mengirim pesan. Sebelum uji pengguna, kumpulkan contoh sukarela tanpa identitas, minta label terpisah dari prediksi, pisahkan peserta dan sumber pesan antar set, lalu pilih ambang pada data validasi berdasarkan biaya pesan mendesak yang tertunda. Uji ulang dengan data baru. Hindari menyimpan isi percakapan asli di Git atau Colab bersama.
+## Kebijakan awal
+
+Panggilan dan kontak yang ditandai prioritas selalu lolos. Skor di bawah 0,55 juga lolos. Skor bersifat relatif, termasuk softmax atas margin Linear SVM. Belum ada kalibrasi. Tabel berikut berlaku untuk prediksi lain.
+
+| Mode | Pesan langsung | Izinkan | Peringatkan | Blokir |
+|---|---|---|---|---|
+| Belajar / Riset | Urgen | Pendidikan, pekerjaan | Lainnya | Streaming, feed sosial, belanja |
+| Nonton | Urgen | Pendidikan, streaming | Pekerjaan, lainnya | Feed sosial, belanja |
+| Istirahat | Semua | Semua | — | — |
+
+Mode Belajar dan Riset sementara memakai aturan yang sama. Fragmentation Index = (pesan disampaikan + percobaan yang diperingatkan atau diblokir) / jam sesi, ditampilkan mulai menit pertama. Blok fokus terpanjang dihitung di antara interupsi dan mengecualikan istirahat. Indeks menghitung seluruh sesi termasuk istirahat.
+
+## Pelatihan lokal dengan data nyata
+
+Jangan commit data mentah, data responden, nama, log, atau hasil pribadi. Jalankan **python prepare.py** untuk membuat formulir kosong dan mengunduh sumber publik ke private/. Bila unduhan gagal, simpan [Kamus Alay](https://github.com/nasalsabila/kamus-alay/blob/master/colloquial-indonesian-lexicon.csv) sebagai private/kamus.csv (kolom slang dan formal) dan ekstrak [SMS Spam Indonesia](https://www.kaggle.com/datasets/bobsteward/dataset-sms-spam-indonesia) ke private/raw_sms.csv (Teks dan label). Jalankan ulang. Verifikasi versi, lisensi dan jumlah baris masing-masing. Skrip mempertahankan satu padanan per kata. Versi sumber dapat berbeda dari angka proposal. Demo menyertakan kamus mini.
+
+- private/sms.csv hanya untuk train. Label promo dan penipuan (1 dan 2) dipetakan ke Tidak penting. Label normal (0) wajib dilabeli ulang. Simpan anotasi independen dan isi final setelah rekonsiliasi. Gabungkan ID grup untuk SMS berpola sama, periksa nama yang tersisa, dan tangani duplikat konflik. File SMS opsional bila hanya ingin melatih data responden.
+- private/pesan.csv menargetkan sekitar 1.500 pesan terkini. private/halaman.csv menargetkan 1.200 halaman. Hanya masukkan data yang sudah dianonimkan dengan persetujuan tertulis. Ganti nama orang dan institusi sensitif sebelum memasukkan data. Filter otomatis sebatas pola nomor, email, tautan, akun dan nama dalam private/names.txt (opsional, satu per baris). Periksa hasil secara manual.
+- Gunakan CSV UTF-8. text berisi pesan atau judul. domain hanya untuk halaman, gunakan host tanpa path, akun atau parameter. group adalah kode templat yang sama untuk semua parafrasa termasuk lintas sumber. register misalnya formal, gaul, campuran atau daerah. priority 1 jika prioritas, selain itu 0. consent harus 1 untuk responden.
+- Dua anotator mengisi label_a dan label_b secara independen tanpa melihat prediksi. Untuk responden, sistem menghitung Cohen’s κ per tugas sebelum rekonsiliasi, menolak κ < 0,70 dan membutuhkan final jika berbeda. κ tidak dihitung pada demo atau SMS lama. Jika rendah, perjelas pedoman dan anotasi ulang. Jangan menyalin label satu sama lain.
+- Jalankan **python app.py --real** setelah data siap. Gunakan hanya data terkini yang mewakili populasi target. Kode tidak dapat membuktikan asal, kebaruan, atau persetujuan berdasarkan CSV. Periksa ukuran sampel dan distribusi sebelum menafsirkan hasil.
+
+### Pedoman label
+
+| Nilai persis | Kriteria |
+|---|---|
+| Urgen | Menunda sampai sesi berakhir dapat menyebabkan kerugian langsung atau tenggat terlewat. |
+| Penting–tunda | Perlu ditindaklanjuti tetapi dapat menunggu sampai sesi selesai. |
+| Tidak penting | Tidak memerlukan tindakan relevan, misalnya promosi. |
+| Pendidikan dan referensi | Materi kuliah, riset, dokumentasi, tutorial termasuk video belajar. |
+| Pekerjaan dan produktivitas | Pembuatan dokumen, koordinasi proyek, kalender kerja. |
+| Streaming | Film, siaran atau hiburan berdurasi panjang. |
+| Feed sosial dan video pendek | Feed, reels, shorts dan beranda sosial. |
+| Belanja | Katalog komersial, keranjang atau transaksi. |
+| Lainnya | Tujuan lain yang dapat dikenali. |
+
+Nilai tujuan utama judul sebelum domain. Pesan atasan tidak otomatis Urgen. Jika konteks kurang, sisihkan untuk adjudikasi, jangan menebak. Gunakan tanda pisah “–” pada Penting–tunda.
+
+## Evaluasi
+
+Setelah normalisasi dan deduplikasi, cari pemisahan grup mendekati 70/15/15 pada data responden yang meminimalkan selisih proporsi tiap kelas. Tambahkan SMS lama ke train saja. Periksa ukuran aktual karena pembulatan grup dan tambahan SMS mengubah rasio total. Lima fold berkelompok di train memilih parameter berdasarkan macro-F1. TF-IDF di-fit ulang per fold. Validasi memilih model dan ambang Urgen berdasarkan recall sampai 0,90 lalu macro-F1. Untuk halaman gunakan akurasi. Test tidak menentukan pemenang.
+
+results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu sampai 100 input. Periksa macro-F1 pesan ≥ 0,85, recall Urgen ≥ 0,90 bersama precision, akurasi halaman ≥ 0,85 dan inferensi ≤ 1 detik. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
+
+## Uji pengguna
+
+Jalankan **python study.py 12** sekali untuk membuat private/study.csv dengan urutan acak berimbang untuk 12 peserta (rentang 10–20). Gunakan kode anonim. Minta persetujuan tertulis dan isi consent=1. Dua sesi masing-masing 20 menit, urutan sesuai period. Siapkan materi bacaan, kuis, frekuensi dan tingkat urgensi pesan, serta godaan halaman yang sebanding. Kondisi control tanpa penyaringan, deepfocus menggunakan aplikasi. Pengamat mencatat switches (jumlah pindah tugas), quiz (persen), urgent_seconds (detik hingga menyadari pesan urgen) serta distraction (skala 1–5). Tetapkan aturan untuk pesan yang tidak disadari sebelum uji. Isi sus1 sampai sus10 dari System Usability Scale (1–5) setelah DeepFocus. Jalankan **python study.py** untuk median selisih berpasangan, Wilcoxon dua sisi per metrik, dan median SUS. Belum ada peserta atau hasil uji pengguna.

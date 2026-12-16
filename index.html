@@ -1,0 +1,51 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepFocus · Ruang fokus</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:970px;background:#f4f6f2;color:#142e2c;font:16px/1.55 system-ui;padding:22px}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}header b{font-size:23px}small{color:#45605b}section{background:white;border:1px solid #d5e2db;border-radius:19px;padding:22px;margin:16px 0}h2{font-size:19px;margin:0 0 12px}input,select,button,textarea{padding:11px;border:1px solid #a5bbb2;border-radius:9px;background:white;color:inherit;font:inherit;max-width:100%}button{cursor:pointer;background:#006653;color:white;border:0;font-weight:600}button:hover{background:#10443d}button:disabled{opacity:.5}textarea,input[type=text]{display:block;width:100%;margin:8px 0}#main{background:#103b36;color:white}#main select,#main input{color:#142e2c}#main button{background:#c9f599;color:#103b36}#clock{font-size:clamp(42px,8vw,75px);letter-spacing:-2px;font-variant-numeric:tabular-nums}article{padding:12px 0;border-top:1px solid #cedfd7;overflow-wrap:anywhere}article button,article select{font-size:14px;margin:5px}#stats,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#stats b{font-size:26px;display:block}#stats{grid-template-columns:repeat(4,1fr)}#error{color:#932a14}#feed strong{color:#006653}fieldset{border:0;padding:0;margin:0;min-width:0}summary{cursor:pointer;font-weight:bold}button:focus-visible{outline:3px solid orange}@media(max-width:640px){.grid{display:block}#stats{grid-template-columns:1fr 1fr}body{padding:13px}section{padding:16px}}
+</style>
+<header><b>◉ DeepFocus</b><small>{{DATA}} · Lokal</small></header>
+<section id="main"><div class="row"><select id="mode" aria-label="Mode"><option>Belajar</option><option>Riset</option><option>Nonton</option><option>Istirahat</option></select><label><input type="number" min="1" max="180" id="minutes" value="20"> menit</label></div>
+<div id="clock">20:00</div><div class="row"><button id="start">Mulai sesi</button><button id="pause" hidden>Istirahat 5 menit</button><button id="end" hidden>Akhiri sesi</button><span id="state"></span></div></section>
+<p id="error" role="alert"></p>
+<div id="stats"><div><small>Disampaikan</small><b>0</b></div><div><small>Ditahan</small><b>0</b></div><div><small>Fokus terpanjang</small><b>00:00</b></div><div><small>Interupsi / jam (≥1 mnt)</small><b>0</b></div></div>
+<fieldset disabled id="tools"><div class="grid"><section><h2>Pesan masuk</h2><textarea rows="3" id="msg" aria-label="Isi pesan" placeholder="Contoh: Tolong telepon sekarang"></textarea><div class="row"><label><input type="checkbox" id="priority"> Prioritas</label><label><input type="checkbox" id="call"> Panggilan</label></div><p><button id="send">Periksa pesan</button></p></section>
+<section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain, misalnya youtube.com" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
+<section><details id="digest"><summary>Digest pesan tertahan</summary><div id="held"></div></details></section>
+<section><h2>Keputusan sesi</h2><small>Skor relatif model. Simulasi ini tidak mengakses pesan atau memblokir browser. Isi input hilang saat halaman ditutup atau sesi baru dimulai.</small><div id="feed" aria-live="polite"></div></section>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
+let sid='',timer,paused=false
+async function api(op,args={}){
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,sid,...args})})
+ const r=await res.json();if(r.error)throw Error(r.error);$('error').textContent='';return r
+}
+window.onunhandledrejection=e=>{$('error').textContent=e.reason.message}
+async function refresh(op='status'){
+ const r=await api(op);paused=r.pause>0
+ $('clock').textContent=fmt(r.left);$('state').textContent=!r.left?'Sesi selesai':paused?'Istirahat · '+fmt(r.pause):r.mode
+ $('tools').disabled=!r.left;$('start').hidden=!!r.left;$('end').hidden=!r.left;$('pause').hidden=!r.left||r.mode==='Istirahat'
+ $('mode').disabled=$('minutes').disabled=!!r.left;$('pause').textContent=paused?'Kembali fokus':'Istirahat 5 menit'
+ document.querySelectorAll('#stats b').forEach((el,i)=>el.textContent=[r.sent,r.held,fmt(r.longest),r.fi][i])
+ if(!r.left){clearInterval(timer);$('digest').open=true}
+}
+$('minutes').oninput=()=>{$('clock').textContent=fmt(Number($('minutes').value)*60)}
+$('start').onclick=async()=>{
+ sid=(await api('start',{minutes:$('minutes').value,mode:$('mode').value})).sid
+ $('feed').replaceChildren();$('held').replaceChildren();$('digest').open=false;clearInterval(timer);await refresh();timer=setInterval(()=>refresh(),1000)
+}
+$('end').onclick=()=>refresh('end');$('pause').onclick=()=>refresh(paused?'resume':'break')
+async function analyze(op){
+ const box=op==='pesan'?$('msg'):$('title'),text=box.value
+ const r=await api(op,{text,domain:$('domain').value,priority:$('priority').checked,call:$('call').checked})
+ const item=document.createElement('article'),title=document.createElement('strong')
+ title.textContent=r.action+' · '+r.label+' · '+Math.round(100*r.score)+'%';item.append(title,document.createElement('br'))
+ if(r.action==='Tahan'){let h=document.createElement('article');h.textContent=text;$('held').append(h)}else item.append(document.createTextNode(text))
+ const select=document.createElement('select');select.add(new Option('Salah? Koreksi',''));r.options.forEach(x=>select.add(new Option(x,x)))
+ async function fix(value){await api('correct',{id:r.id,value});select.replaceWith(document.createTextNode(' · '+(value==='Override'?'Diizinkan manual':'Koreksi: '+value)));override.remove()}
+ select.onchange=()=>{if(select.value)fix(select.value)};item.append(select)
+ const override=document.createElement('button');override.textContent='Izinkan sekali';override.onclick=()=>fix('Override')
+ if(['Blokir','Peringatkan'].includes(r.action))item.append(override)
+ $('feed').prepend(item);box.value='';$('priority').checked=$('call').checked=false;await refresh()
+}
+$('send').onclick=()=>analyze('pesan');$('check').onclick=()=>analyze('halaman')
+</script></html>
