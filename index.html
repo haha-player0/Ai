@@ -10,7 +10,7 @@
 <div id="stats"><div><small>Disampaikan</small><b>0</b></div><div><small>Ditahan</small><b>0</b></div><div><small>Fokus terpanjang</small><b>00:00</b></div><div><small>Interupsi / jam (≥1 mnt)</small><b>0</b></div></div>
 <section>
 <h2>Anti-doomscrolling</h2>
-<small>Simulasi manual · Model sintetis · Bisa dicoba tanpa sesi fokus. Tidak membaca aktivitas HP.</small>
+<small>Input manual · Bisa digunakan di luar sesi fokus. Aplikasi tidak memantau HP.</small>
 <form id="scrollform">
 <div class="grid">
 <label>Durasi (menit)<br><input id="duration" type="number" min="1" max="120" required value="45"></label>
@@ -19,12 +19,22 @@
 <label>Jenis aplikasi<br><select id="category"><option value="social">Media sosial</option><option value="video">Video</option><option value="news">Berita</option><option value="messaging">Pesan</option></select></label>
 </div>
 <p><label><input id="unplanned" type="checkbox" checked> Dibuka tanpa rencana</label></p>
-<button id="evaluate">Cek pola scrolling</button>
+<label>Batas pribadi (menit, opsional) <input type="number" id="limit" min="1" max="120" placeholder="mis. 20"></label>
+<p><button id="evaluate">Cek pola scrolling</button></p>
 </form>
 <p role="status" id="risk"></p>
-<div id="choices" hidden><button id="rest">Jeda 2 menit</button> <button id="skip">Lanjut</button></div>
+<div id="choices" hidden><button id="rest">Jeda 2 menit</button> <button id="skip">Lanjut</button> <button id="dismissNow">Tutup</button></div>
 <p id="countdown" hidden><b id="remaining"></b> <button id="stoprest">Akhiri jeda</button></p>
-<small>Skor ≥65% memicu saran jeda. Timer ini terpisah dari timer fokus.</small>
+<p id="follow" role="status" hidden>Masih scrolling tanpa tujuan? <button id="again">Jeda 2 menit</button> <button id="dismiss">Selesai</button></p>
+<small id="training">Model awal sintetis. Skor ≥50% memicu saran. Batas pribadi selalu diutamakan. Jeda tidak mengubah timer fokus.</small>
+<details><summary>Latih dengan sesi saya (opsional)</summary>
+<p>Gunakan satu profil lokal per orang. Isi data sesi di atas, lalu nilai sendiri sebelum mengecek skor. Catat juga sesi normal. Satu catatan per sesi nyata.</p>
+<label><input type="checkbox" id="consent"> Saya setuju menyimpan 5 input dan label di SQLite lokal.</label>
+<p><button id="normal">Sesuai tujuan</button> <button id="excess">Kebablasan tanpa tujuan</button></p>
+<small>Mulai 60 catatan, 25% terakhir dipakai untuk validasi. Model pribadi hanya aktif jika sampel kedua kelas cukup dan macro-F1 serta recall minimal 70%.</small>
+<p><button id="clearScroll">Hapus semua catatan scrolling</button></p>
+<span role="status" id="saved"></span>
+</details>
 </section>
 <fieldset disabled id="tools"><div class="grid"><section><h2>Pesan masuk</h2><textarea rows="3" id="msg" aria-label="Isi pesan" placeholder="Contoh: Tolong telepon sekarang"></textarea><div class="row"><label><input type="checkbox" id="priority"> Prioritas</label><label><input type="checkbox" id="call"> Panggilan</label></div><p><button id="send">Periksa pesan</button></p></section>
 <section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain, misalnya youtube.com" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
@@ -77,15 +87,54 @@ function finishRest(done){
    $('risk').textContent='Jeda selesai. Isi ulang durasi dan kecepatan untuk sesi berikutnya.'
  }else $('risk').textContent='Jeda dihentikan.'
 }
+let followTimer, followSeconds=0
+function resetFollow(){
+ clearTimeout(followTimer)
+ $('follow').hidden=true
+}
+function scrollInput(){
+ return {duration:$('duration').valueAsNumber,speed:$('speed').valueAsNumber,
+  since_break:$('since').valueAsNumber,unplanned:$('unplanned').checked,app:$('category').value,
+  limit:$('limit').value?$('limit').valueAsNumber:null}
+}
+$('scrollform').oninput=()=>{resetFollow();$('choices').hidden=true;$('risk').textContent='';$('saved').textContent=''}
 $('scrollform').onsubmit=async e=>{
  e.preventDefault()
- const r=await api('scroll',{duration:$('duration').valueAsNumber,speed:$('speed').valueAsNumber,
-  since_break:$('since').valueAsNumber,unplanned:$('unplanned').checked,app:$('category').value})
- $('risk').textContent='Skor model '+(100*r.score).toFixed(1)+'% · '+r.advice
+ resetFollow()
+ const r=await api('scroll',scrollInput())
+ followSeconds=r.followup
+ const t=r.training
+ const name=t.status==='personal'?'Model pribadi':'Model sintetis'
+ $('training').textContent=t.n+' catatan lokal • '+(t.status==='personal'?'Validasi pribadi aktif':t.status==='validation_low'?'Validasi belum memenuhi syarat':t.status==='need_both_classes'?'Kedua label belum cukup':'Belum cukup data pribadi')+(t.validation_size?' • macro-F1 '+t.macro_f1.toFixed(2)+' • recall '+t.recall.toFixed(2):'')
+ $('risk').textContent=name+' · '+(100*r.score).toFixed(1)+'% · '+r.advice
  $('choices').hidden=!r.remind
+ $('skip').textContent=followSeconds?'Tanya lagi 30 detik':'Lanjut'
+ $('dismissNow').hidden=!followSeconds
 }
-$('skip').onclick=()=>{$('choices').hidden=true;$('risk').textContent='Sesi dilanjutkan.'}
+async function saveSession(label){
+ if(!$('scrollform').reportValidity())return
+ if(!$('consent').checked){$('saved').textContent='Centang persetujuan sebelum menyimpan.';return}
+ $('consent').checked=false
+ const r=await api('scroll_label',{...scrollInput(),label,consent:true})
+ $('saved').textContent=r.n+' sesi tersimpan. Model dievaluasi saat cek berikutnya.'
+}
+$('normal').onclick=()=>saveSession('normal')
+$('excess').onclick=()=>saveSession('doomscrolling')
+$('clearScroll').onclick=async()=>{
+ if(!confirm('Hapus semua contoh scrolling lokal?'))return
+ await api('clear_scroll',{confirm:true})
+ resetFollow();$('choices').hidden=true;$('risk').textContent=''
+ $('training').textContent='Model sintetis';$('saved').textContent='Semua catatan scrolling dihapus.'
+}
+$('skip').onclick=()=>{
+ $('choices').hidden=true
+ $('risk').textContent=followSeconds?'Cek ulang dalam 30 detik. Tidak ada pemantauan otomatis.':'Sesi dilanjutkan.'
+ if(followSeconds)followTimer=setTimeout(()=>{$('follow').hidden=false;$('risk').textContent='Waktu cek ulang tiba.'},followSeconds*1000)
+}
+$('again').onclick=()=>$('rest').click()
+$('dismiss').onclick=$('dismissNow').onclick=()=>{resetFollow();$('choices').hidden=true;$('risk').textContent='Pengingat ditutup.'}
 $('rest').onclick=()=>{
+ resetFollow()
  $('choices').hidden=true
  $('evaluate').disabled=true
  $('countdown').hidden=false

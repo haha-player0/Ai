@@ -77,6 +77,30 @@ Jalankan **python study.py 12** sekali untuk membuat private/study.csv dengan ur
 
 Buka bagian 6 di Colab atau kartu Anti-doomscrolling di web, termasuk sebelum memulai sesi fokus. Isi durasi, frekuensi scroll, apakah aplikasi dibuka tanpa rencana, menit sejak jeda, dan jenis aplikasi. Coba 45 menit, 35 scroll/menit, tanpa rencana, 50 menit sejak jeda, media sosial. Bandingkan dengan 2 menit, 1 scroll/menit, terencana, 2 menit sejak jeda, pesan.
 
-Pada skor ≥65%, pengguna web bisa memilih jeda 2 menit atau lanjut. Jeda ini terpisah dari mode Istirahat 5 menit, tidak menghentikan timer fokus dan tidak membuka blokir. Input scrolling tidak dicatat di SQLite atau Fragmentation Index. Pengisian manual, tanpa pemantauan lintas aplikasi.
+### Cara kerja pengingat
 
-Model tambahan memakai 1.500 sesi sintetis, termasuk saat dua model teks memakai --real. Evaluasi terpisah di results/scrolling.json. Random Forest mencapai akurasi 63,56% dan macro-F1 0,633 pada 225 sesi uji. Pada ambang pengingat 0,65 ada 24 deteksi benar, 82 sesi terlewat, 7 alarm keliru dan 112 penolakan benar. Ambang lama ini perlu dievaluasi ulang dengan data nyata. Skor bukan diagnosis.
+Model memberi saran ringan pada skor ≥50%. Batas menit opsional selalu berlaku saat input diperiksa. Tidak ada pemantauan tab lain, ponsel, atau timer pemakaian otomatis. Pada sesi sosial/video ≥15 menit yang memicu saran, pengguna bisa memilih satu cek ulang setelah 30 detik, jeda dua menit, atau tutup. Cek ulang hanya menanyakan apakah pengguna masih scrolling. Timer jeda tidak mengubah mode fokus. Di Colab sel terakhir sudah mandiri dan hanya menjalankan simulasi.
+
+### Data lapangan untuk cek ulang
+
+Sumber CC0 [Meinhardt, Dragic, Colley, Lukoff & Rukzio (2026), Can't Stop, IMWUT](https://doi.org/10.1145/3831979). Unduh [main_data.csv](https://github.com/luca-maxim/Cant_Stop/blob/9e41623df8c4d24f9aecef99f4545c16e9222d73/Study%20Data/data/main_data.csv) ke private/ dan jalankan `python validate_field.py private/main_data.csv`. Analisis ini dibuat untuk DeepFocus. File pilot tidak ditambahkan karena sebagian besar waktu kejadian beririsan. Data per peserta tidak disalin ke repo.
+
+Dari 1.611 observasi utama, pilih peserta yang mengalami ketiga jenis intervensi (104 orang, 1.318 kejadian). Fokus pada 456 pop-up setelah 15 menit scrolling. Pertahankan respons panjang karena targetnya waktu sampai aplikasi ditutup ≥120 detik. Uji ambang 5–30 detik dengan 5 fold yang memisahkan peserta, pilih F1 tertinggi pada train. Seluruh fold memilih 30 detik, batas terlama yang diuji. Pada 137 kejadian aplikasi belum ditutup sebelum 30 detik, 103 bertahan setidaknya 120 detik. Ini mendukung pilihan waktu untuk mencoba cek ulang. Durasi 120 detik otomatis mencakup 30 detik sehingga recall sempurna pada perbandingan ini bersifat mekanis. Studi ini tidak menguji efektivitas pengingat kedua dan tidak menyediakan label kehilangan kendali. Pengguna web perlu meminta cek ulang secara eksplisit.
+
+### Simulasi dan reproduksi
+
+`python benchmark_scroll.py` membandingkan pengingat pada input identik tanpa batas pribadi. Log loss validasi menilai kualitas skor probabilitas dan memilih Logistic Regression dibanding Random Forest serta tebakan mayoritas. Demo tetap menggunakan 1.500 sesi sintetis, termasuk ketika model teks memakai --real. Pada 225 data uji internal akurasi 66,67%, macro-F1 0,661. Direct scoring dan alarm dengan ambang 50% menghasilkan keputusan sama kecuali seri. Sesi baru dari generator yang sama tetap sintetis.
+
+| Konfigurasi | Akurasi 10.000 | Akurasi 50.000 | Precision 50.000 | Recall 50.000 | Alarm keliru 50.000 |
+|---|---:|---:|---:|---:|---:|
+| Random Forest 65% lama | 60,89% | 61,28% | 76,80% | 26,67% | 1.916 |
+| Random Forest 50% | 64,87% | 65,33% | 64,40% | 60,69% | 7.981 |
+| Logistic Regression 50% | 66,69% | 67,11% | 67,58% | 59,35% | 6.775 |
+
+Tidak ada angka akurasi doomscrolling manusia dari simulasi ini. Skor tidak mengukur diagnosis atau isi berita. Sasaran perilaku yang dipakai ialah scrolling tanpa tujuan yang berlanjut melebihi niat pengguna.
+
+### Personalisasi lokal
+
+Gunakan satu instalasi per orang. Buka “Latih dengan sesi saya” dan nilai sesi nyata sebelum melihat skor. Catat sesi normal maupun kebablasan, satu kali per sesi. Persetujuan diperlukan setiap kali menyimpan. Hanya lima fitur dan label masuk tabel scroll_samples di focus.sqlite, tanpa isi halaman. Tanpa pilihan simpan, input scrolling tidak disimpan. Tombol hapus membersihkan contoh scrolling untuk seluruh profil lokal dan tidak menghapus log fokus. Jangan gunakan profil bersama.
+
+Mulai 60 contoh, evaluasi model lokal terhadap 25% sesi terbaru, dengan sedikitnya 10 sampel tiap kelas di train dan 5 di validasi. Jika macro-F1 dan recall positif masing-masing ≥0,70, model dilatih ulang memakai semua contoh pribadi. Jika belum memenuhi syarat, aplikasi menampilkan status dan menggunakan demo sintetis. Ini syarat percobaan, bukan jaminan akurasi. Untuk laporan final gunakan sesi prospektif terpisah yang belum dipakai memilih model. Skor dan prediksi tidak pernah menjadi label otomatis.

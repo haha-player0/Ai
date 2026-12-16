@@ -12,13 +12,33 @@ import scrolling
 db=sqlite3.connect('focus.sqlite')
 db.execute('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, session TEXT, seconds REAL, mode TEXT, task TEXT, label TEXT, score REAL, action TEXT, correction TEXT)')
 sessions={}
+db.execute('CREATE TABLE IF NOT EXISTS scroll_samples (seq INTEGER PRIMARY KEY, payload TEXT NOT NULL)')
+
+def scroll_request(data):
+    if data['op']=='clear_scroll':
+        if data.get('confirm') is not True: raise ValueError()
+        with db: db.execute('DELETE FROM scroll_samples')
+        return dict(cleared=True)
+    args=[data[k] for k in ('duration','speed','unplanned','since_break','app')]
+    row=scrolling.inputs(*args)
+    records=[json.loads(r[0]) for r in db.execute('SELECT payload FROM scroll_samples ORDER BY seq')]
+    if data['op']=='scroll_label':
+        if data.get('consent') is not True or data['label'] not in ('normal','doomscrolling'):
+            raise ValueError()
+        row['label']=data['label']
+        with db:
+            db.execute('INSERT INTO scroll_samples(payload) VALUES (?)',(json.dumps(row),))
+        return dict(n=len(records)+1)
+    model,info=scrolling.personal_model(records)
+    result=scrolling.check_session(model if model is not None else scroll_model,*args,limit=data.get('limit'))
+    return dict(result,training=info)
+
 
 def process(data):
     now=time.monotonic()
     op=data['op']
-    if op=='scroll':
-        return scrolling.check_session(scroll_model,data['duration'],data['speed'],
-                                       data['unplanned'],data['since_break'],data['app'])
+    if op in ('scroll','scroll_label','clear_scroll'):
+        return scroll_request(data)
     if op=='start':
         duration=int(data['minutes'])
         mode=data['mode']
