@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from uuid import uuid4
 import deepfocus as df
+import scrolling
 
 db=sqlite3.connect('focus.sqlite')
 db.execute('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, session TEXT, seconds REAL, mode TEXT, task TEXT, label TEXT, score REAL, action TEXT, correction TEXT)')
@@ -15,6 +16,9 @@ sessions={}
 def process(data):
     now=time.monotonic()
     op=data['op']
+    if op=='scroll':
+        return scrolling.check_session(scroll_model,data['duration'],data['speed'],
+                                       data['unplanned'],data['since_break'],data['app'])
     if op=='start':
         duration=int(data['minutes'])
         mode=data['mode']
@@ -92,6 +96,9 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
     folder=Path('private') if '--real' in sys.argv else None
     source='Data responden' if folder else 'Demo sintetis'
+    scroll_model,scroll_stats=scrolling.train_scroll()
+    Path('results').mkdir(exist_ok=True)
+    Path('results/scrolling.json').write_text(json.dumps(scroll_stats,indent=2),encoding='utf8')
     models={t:df.train(t,folder) for t in df.LABELS}
     print('Buka http://127.0.0.1:8765',flush=True)
     HTTPServer(('127.0.0.1',8765),Handler).serve_forever()

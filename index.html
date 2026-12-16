@@ -8,6 +8,24 @@
 <div id="clock">20:00</div><div class="row"><button id="start">Mulai sesi</button><button id="pause" hidden>Istirahat 5 menit</button><button id="end" hidden>Akhiri sesi</button><span id="state"></span></div></section>
 <p id="error" role="alert"></p>
 <div id="stats"><div><small>Disampaikan</small><b>0</b></div><div><small>Ditahan</small><b>0</b></div><div><small>Fokus terpanjang</small><b>00:00</b></div><div><small>Interupsi / jam (≥1 mnt)</small><b>0</b></div></div>
+<section>
+<h2>Anti-doomscrolling</h2>
+<small>Simulasi manual · Model sintetis · Bisa dicoba tanpa sesi fokus. Tidak membaca aktivitas HP.</small>
+<form id="scrollform">
+<div class="grid">
+<label>Durasi (menit)<br><input id="duration" type="number" min="1" max="120" required value="45"></label>
+<label>Scroll per menit<br><input id="speed" type="number" min="0" max="80" required value="35"></label>
+<label>Menit sejak jeda<br><input id="since" type="number" min="0" max="120" required value="50"></label>
+<label>Jenis aplikasi<br><select id="category"><option value="social">Media sosial</option><option value="video">Video</option><option value="news">Berita</option><option value="messaging">Pesan</option></select></label>
+</div>
+<p><label><input id="unplanned" type="checkbox" checked> Dibuka tanpa rencana</label></p>
+<button id="evaluate">Cek pola scrolling</button>
+</form>
+<p role="status" id="risk"></p>
+<div id="choices" hidden><button id="rest">Jeda 2 menit</button> <button id="skip">Lanjut</button></div>
+<p id="countdown" hidden><b id="remaining"></b> <button id="stoprest">Akhiri jeda</button></p>
+<small>Skor ≥65% memicu saran jeda. Timer ini terpisah dari timer fokus.</small>
+</section>
 <fieldset disabled id="tools"><div class="grid"><section><h2>Pesan masuk</h2><textarea rows="3" id="msg" aria-label="Isi pesan" placeholder="Contoh: Tolong telepon sekarang"></textarea><div class="row"><label><input type="checkbox" id="priority"> Prioritas</label><label><input type="checkbox" id="call"> Panggilan</label></div><p><button id="send">Periksa pesan</button></p></section>
 <section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain, misalnya youtube.com" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
 <section><details id="digest"><summary>Digest pesan tertahan</summary><div id="held"></div></details></section>
@@ -48,4 +66,36 @@ async function analyze(op){
  $('feed').prepend(item);box.value='';$('priority').checked=$('call').checked=false;await refresh()
 }
 $('send').onclick=()=>analyze('pesan');$('check').onclick=()=>analyze('halaman')
+let restTimer
+function finishRest(done){
+ clearInterval(restTimer)
+ $('countdown').hidden=true
+ $('evaluate').disabled=false
+ if(done){
+   $('since').value=0
+   $('duration').value=1
+   $('risk').textContent='Jeda selesai. Isi ulang durasi dan kecepatan untuk sesi berikutnya.'
+ }else $('risk').textContent='Jeda dihentikan.'
+}
+$('scrollform').onsubmit=async e=>{
+ e.preventDefault()
+ const r=await api('scroll',{duration:$('duration').valueAsNumber,speed:$('speed').valueAsNumber,
+  since_break:$('since').valueAsNumber,unplanned:$('unplanned').checked,app:$('category').value})
+ $('risk').textContent='Skor model '+(100*r.score).toFixed(1)+'% · '+r.advice
+ $('choices').hidden=!r.remind
+}
+$('skip').onclick=()=>{$('choices').hidden=true;$('risk').textContent='Sesi dilanjutkan.'}
+$('rest').onclick=()=>{
+ $('choices').hidden=true
+ $('evaluate').disabled=true
+ $('countdown').hidden=false
+ const end=Date.now()+120000
+ $('remaining').textContent='02:00'
+ restTimer=setInterval(()=>{
+   const left=Math.ceil((end-Date.now())/1000)
+   if(left<=0)finishRest(true)
+   else $('remaining').textContent=fmt(left)
+ },250)
+}
+$('stoprest').onclick=()=>finishRest(false)
 </script></html>

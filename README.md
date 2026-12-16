@@ -72,3 +72,11 @@ results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan,
 ## Uji pengguna
 
 Jalankan **python study.py 12** sekali untuk membuat private/study.csv dengan urutan acak berimbang untuk 12 peserta (rentang 10–20). Gunakan kode anonim. Minta persetujuan tertulis dan isi consent=1. Dua sesi masing-masing 20 menit, urutan sesuai period. Siapkan materi bacaan, kuis, frekuensi dan tingkat urgensi pesan, serta godaan halaman yang sebanding. Kondisi control tanpa penyaringan, deepfocus menggunakan aplikasi. Pengamat mencatat switches (jumlah pindah tugas), quiz (persen), urgent_seconds (detik hingga menyadari pesan urgen) serta distraction (skala 1–5). Tetapkan aturan untuk pesan yang tidak disadari sebelum uji. Isi sus1 sampai sus10 dari System Usability Scale (1–5) setelah DeepFocus. Jalankan **python study.py** untuk median selisih berpasangan, Wilcoxon dua sisi per metrik, dan median SUS. Belum ada peserta atau hasil uji pengguna.
+
+## Fitur tambahan · Anti-doomscrolling
+
+Buka bagian 6 di Colab atau kartu Anti-doomscrolling di web, termasuk sebelum memulai sesi fokus. Isi durasi, frekuensi scroll, apakah aplikasi dibuka tanpa rencana, menit sejak jeda, dan jenis aplikasi. Coba 45 menit, 35 scroll/menit, tanpa rencana, 50 menit sejak jeda, media sosial. Bandingkan dengan 2 menit, 1 scroll/menit, terencana, 2 menit sejak jeda, pesan.
+
+Pada skor ≥65%, pengguna web bisa memilih jeda 2 menit atau lanjut. Jeda ini terpisah dari mode Istirahat 5 menit, tidak menghentikan timer fokus dan tidak membuka blokir. Input scrolling tidak dicatat di SQLite atau Fragmentation Index. Pengisian manual, tanpa pemantauan lintas aplikasi.
+
+Model tambahan memakai 1.500 sesi sintetis, termasuk saat dua model teks memakai --real. Evaluasi terpisah di results/scrolling.json. Random Forest mencapai akurasi 63,56% dan macro-F1 0,633 pada 225 sesi uji. Pada ambang pengingat 0,65 ada 24 deteksi benar, 82 sesi terlewat, 7 alarm keliru dan 112 penolakan benar. Ambang lama ini perlu dievaluasi ulang dengan data nyata. Skor bukan diagnosis.
