@@ -85,7 +85,7 @@ def process(data):
         domain=data.get('domain','').strip() if op=='halaman' else ''
         if not text or (op=='halaman' and not df.host(domain)): raise ValueError()
         label,score=df.predict(models[op],text,domain)
-        action=df.policy(op,label,score,mode,data.get('priority'),data.get('call'))
+        action=df.policy(op,label,score,mode,data.get('priority'),data.get('call'),text)
         key=uuid4().hex
         db.execute('INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)',(key,sid,now-s['start'],mode,op,label,score,action,''))
         db.commit()

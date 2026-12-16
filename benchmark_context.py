@@ -18,7 +18,7 @@ if __name__=='__main__':
             data=dict(profile=profile,platform=platform,activity=activity.CATALOG[platform][0],
                       intent='unknown',duration=row.duration_min,speed=row.scrolls_per_min,
                       unplanned=bool(row.unplanned_open))
-            result=dict(limit_reached=False,remind=score>=scrolling.THRESHOLD,followup=0)
+            result=dict(score=score,limit_reached=False,remind=score>=scrolling.THRESHOLD,followup=0)
             actions.append(activity.decide(data,result)['action'])
         print(profile,len(actions),Counter(actions))
         for key,pred in [('model',scores>=scrolling.THRESHOLD),('risk',[a=='risk' for a in actions])]:

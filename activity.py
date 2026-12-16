@@ -35,10 +35,12 @@ def decide(data, result):
     elif data['intent']=='aligned':
         action, advice = 'continue','Aktivitas masih sesuai tujuan. Silakan lanjut.'
     elif feed and elapsed >= (5 if early else 10):
-        if result['remind'] and data['unplanned'] and data['speed'] > 0:
-            action, advice = 'risk','Pola scroll tanpa rencana berisiko kebablasan. Mau jeda?'
-        else:
+        if result['remind'] and (data['unplanned'] or result.get('score',0)>=.60) and data['speed'] > 0:
+            action, advice = 'risk','Pola scroll berisiko kebablasan. Mau jeda?'
+        elif result['remind'] or data['unplanned']:
             action, advice = 'check','Masih sesuai tujuan awal? Pilih jawaban untuk memperbarui saran.'
+        else:
+            action, advice = 'observe','Belum cukup bukti untuk memberi peringatan.'
     elif not feed and result['remind'] and data['unplanned'] and data['speed']>0 and elapsed>=10:
         action, advice = 'check','Tujuannya masih sama? Konfirmasi dulu sebelum mengambil jeda.'
     else:

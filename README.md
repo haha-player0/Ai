@@ -1,6 +1,8 @@
 # DeepFocus · Kelompok 10
 
-Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka demo sintetis di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/main/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
+Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka demo sintetis di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/deepfocus-context/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
+
+**Eksperimen belum lolos target 95% per fungsi. Jangan merge.** Baca [catatan eksperimen dan protokol lapangan](EXPERIMENTS.md).
 
 ## Aplikasi web lokal
 
@@ -27,7 +29,7 @@ SQLite lokal di focus.sqlite menyimpan ID acak, waktu relatif, mode, jenis event
 
 ## Kebijakan awal
 
-Panggilan dan kontak yang ditandai prioritas selalu lolos. Skor di bawah 0,55 juga lolos. Skor bersifat relatif, termasuk softmax atas margin Linear SVM. Belum ada kalibrasi. Tabel berikut berlaku untuk prediksi lain.
+Panggilan, kontak prioritas, indikasi bahaya dan perubahan acara yang harus segera direspons mendapat jalur langsung. Skor di bawah 0,55 juga lolos. Skor bersifat relatif, termasuk softmax atas margin Linear SVM. Belum ada kalibrasi. Tabel berikut berlaku untuk prediksi lain.
 
 | Mode | Pesan langsung | Izinkan | Peringatkan | Blokir |
 |---|---|---|---|---|
@@ -41,7 +43,7 @@ Mode Belajar dan Riset sementara memakai aturan yang sama. Fragmentation Index =
 
 Jangan commit data mentah, data responden, nama, log, atau hasil pribadi. Jalankan **python prepare.py** untuk membuat formulir kosong dan mengunduh sumber publik ke private/. Bila unduhan gagal, simpan [Kamus Alay](https://github.com/nasalsabila/kamus-alay/blob/master/colloquial-indonesian-lexicon.csv) sebagai private/kamus.csv (kolom slang dan formal) dan ekstrak [SMS Spam Indonesia](https://www.kaggle.com/datasets/bobsteward/dataset-sms-spam-indonesia) ke private/raw_sms.csv (Teks dan label). Jalankan ulang. Verifikasi versi, lisensi dan jumlah baris masing-masing. Skrip mempertahankan satu padanan per kata. Versi sumber dapat berbeda dari angka proposal. Demo menyertakan kamus mini.
 
-- private/sms.csv hanya untuk train. Label promo dan penipuan (1 dan 2) dipetakan ke Tidak penting. Label normal (0) wajib dilabeli ulang. Simpan anotasi independen dan isi final setelah rekonsiliasi. Gabungkan ID grup untuk SMS berpola sama, periksa nama yang tersisa, dan tangani duplikat konflik. File SMS opsional bila hanya ingin melatih data responden.
+- private/sms.csv hanya untuk train. Semua SMS memerlukan anotasi urgensi baru. Kategori spam tidak dipakai sebagai label urgensi. Simpan anotasi independen dan isi final setelah rekonsiliasi. Gabungkan ID grup untuk SMS berpola sama, periksa nama yang tersisa, dan tangani duplikat konflik. File SMS opsional bila hanya ingin melatih data responden.
 - private/pesan.csv menargetkan sekitar 1.500 pesan terkini. private/halaman.csv menargetkan 1.200 halaman. Hanya masukkan data yang sudah dianonimkan dengan persetujuan tertulis. Ganti nama orang dan institusi sensitif sebelum memasukkan data. Filter otomatis sebatas pola nomor, email, tautan, akun dan nama dalam private/names.txt (opsional, satu per baris). Periksa hasil secara manual.
 - Gunakan CSV UTF-8. text berisi pesan atau judul. domain hanya untuk halaman, gunakan host tanpa path, akun atau parameter. group adalah kode templat yang sama untuk semua parafrasa termasuk lintas sumber. register misalnya formal, gaul, campuran atau daerah. priority 1 jika prioritas, selain itu 0. consent harus 1 untuk responden.
 - Dua anotator mengisi label_a dan label_b secara independen tanpa melihat prediksi. Untuk responden, sistem menghitung Cohen’s κ per tugas sebelum rekonsiliasi, menolak κ < 0,70 dan membutuhkan final jika berbeda. κ tidak dihitung pada demo atau SMS lama. Jika rendah, perjelas pedoman dan anotasi ulang. Jangan menyalin label satu sama lain.
@@ -67,7 +69,7 @@ Nilai tujuan utama judul sebelum domain. Pesan atasan tidak otomatis Urgen. Jika
 
 Setelah normalisasi dan deduplikasi, cari pemisahan grup mendekati 70/15/15 pada data responden yang meminimalkan selisih proporsi tiap kelas. Tambahkan SMS lama ke train saja. Periksa ukuran aktual karena pembulatan grup dan tambahan SMS mengubah rasio total. Lima fold berkelompok di train memilih parameter berdasarkan macro-F1. TF-IDF di-fit ulang per fold. Validasi memilih model dan ambang Urgen berdasarkan recall sampai 0,90 lalu macro-F1. Untuk halaman gunakan akurasi. Test tidak menentukan pemenang.
 
-results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu sampai 100 input. Periksa macro-F1 pesan ≥ 0,85, recall Urgen ≥ 0,90 bersama precision, akurasi halaman ≥ 0,85 dan inferensi ≤ 1 detik. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
+Dalam demo, results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu sampai 100 input. Target proposal lama dicatat terpisah. Dalam mode --real, hasil disimpan untuk validasi saja. Uji eksternal melalui field.py memakai model demo beku, bukan hasil --real. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
 
 ## Uji pengguna
 
@@ -109,9 +111,9 @@ Gunakan satu instalasi per orang. Buka “Latih dengan sesi saya” dan nilai se
 
 Mulai 60 contoh, evaluasi model lokal terhadap 25% sesi terbaru, dengan sedikitnya 10 sampel tiap kelas di train dan 5 di validasi. Jika macro-F1 dan recall positif masing-masing ≥0,70, model dilatih ulang memakai semua contoh pribadi. Jika belum memenuhi syarat, aplikasi menampilkan status dan menggunakan demo sintetis. Ini syarat percobaan, bukan jaminan akurasi. Untuk laporan final gunakan sesi prospektif terpisah yang belum dipakai memilih model. Skor dan prediksi tidak pernah menjadi label otomatis.
 
-### Evaluasi aturan konteks • 17 Desember 2026
+### Arsip sebelum optimasi • 17 Desember 2026
 
-Jalankan `python benchmark_context.py` untuk membandingkan model dan keputusan akhir pada sesi yang sama. Dari 50.000 sesi sintetis (seed 19643), ambil 24.946 sesi sosial/video. Pemetaan uji menganggap semua sesi sosial sebagai feed Instagram dan video sebagai Shorts, dengan tujuan belum diketahui dan tanpa batas waktu pribadi. Kedua profil diuji pada baris yang sama. Hanya tindakan risk dihitung sebagai alarm. Pertanyaan cek tujuan dihitung terpisah dan bisa mengganggu pengguna. Angka ini tidak mengukur kinerja pada manusia atau distribusi aplikasi sesungguhnya.
+Pada commit bbdc7bb, jalankan `python benchmark_context.py` untuk membandingkan model dan keputusan akhir pada sesi yang sama. Dari 50.000 sesi sintetis (seed 19643), ambil 24.946 sesi sosial/video. Pemetaan uji menganggap semua sesi sosial sebagai feed Instagram dan video sebagai Shorts, dengan tujuan belum diketahui dan tanpa batas waktu pribadi. Kedua profil diuji pada baris yang sama. Hanya tindakan risk dihitung sebagai alarm. Pertanyaan cek tujuan dihitung terpisah dan bisa mengganggu pengguna. Angka ini tidak mengukur kinerja pada manusia atau distribusi aplikasi sesungguhnya.
 
 | Keputusan | Akurasi | Precision | Recall | Alarm keliru | Terlewat | Cek tujuan |
 |---|---:|---:|---:|---:|---:|---:|
