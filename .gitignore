@@ -1,0 +1,4 @@
+focus_pilot_outputs/
+.ipynb_checkpoints/
+*.joblib
+.env
