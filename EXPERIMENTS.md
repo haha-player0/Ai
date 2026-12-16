@@ -2,6 +2,41 @@
 
 **Status tertahan.** Belum tersedia pengujian lapangan berlabel untuk satu pun dari tiga fungsi. Jangan merge ke main. Target 95% berlaku terpisah pada klasifikasi dan tindakan yang dipertahankan. Periksa juga kelas minoritas, dampak kesalahan, interval ketidakpastian dan keterwakilan. Tidak ada fitur yang dihapus. Tidak ada data pribadi yang disertakan.
 
+## Revisi detektor per 17 Desember 2026
+
+Aturan produk menghitung perpindahan short-form yang dikonfirmasi. Indikator operasional ini belum membuktikan distraksi subjektif. Keputusan keempat Warn, keenam Restrict selama 120 detik. Perpindahan kelima memberi kesempatan pengguna berhenti. Dua perpindahan tambahan dan 120 detik adalah pilihan eksperimen. Tidak ada syarat durasi, laju, skor model, profil, niat awal atau waktu sejak istirahat. Identitas fitur dan event perpindahan menjadi input. Respons pengguna menentukan eskalasi. Tim dapat menilai apakah pengguna merasa terdistraksi melalui studi terpisah tanpa memasukkan jawaban ke detektor.
+
+### Audit label baru
+
+Jangan konversi perkalian durasi dan scroll/menit menjadi label atau hitungan transisi. Set sintetis lama, testimoni agregat, data respons pop-up dan umpan balik lost/aligned tidak mencatat transisi antarvideo. Seluruhnya dikeluarkan dari evaluasi baru dan tetap menjadi riwayat. Tidak ada data lapangan yang bisa dilabeli ulang secara andal. Benchmark membuat 28 skenario dengan tindakan rujukan eksplisit dan 6 skenario gangguan sensor. A–C direkonstruksi sebagai empat perpindahan yang dikonfirmasi sesuai definisi produk. Tidak ada rekaman peristiwa asli. A sebelumnya sudah diberi alarm oleh sistem lama tetapi dinilai salah oleh label sintetis lama. B dan C sebelumnya hanya ditanya atau dipantau.
+
+### Hasil simulasi berpasangan
+
+Jalankan python benchmark_context.py. Lihat results/context.json untuk seluruh input ber-ID dan keluaran, serta benchmark_context.py untuk urutan uji. Kedua versi mendapat representasi dari skenario yang sama sesuai skema masing-masing. Versi lama memakai ringkasan durasi, gesture dan kategori campuran, versi baru memakai fitur spesifik dan transisi terkonfirmasi. Skor ini menguji perubahan definisi sekaligus perubahan informasi input. Ini bukan perbandingan model dengan fitur identik atau sampel acak populasi.
+
+| Kondisi | Benar | Precision | Recall | F1 | FPR | FNR |
+|---|---:|---:|---:|---:|---:|---:|
+| Alarm versi e8a179a pada skenario baru |9/28|20%|15,38%|17,39%|53,33%|84,62%|
+| Deteksi versi sekarang, data lengkap |28/28|100%|100%|100%|0%|0%|
+| Gangguan sensor terpilih |3/6|66,67%|50%|57,14%|50%|50%|
+
+Pada versi lama, hanya risk dianggap positif. Delapan positif palsu adalah 01, 04, 06, 15, 16, 17, 18, 20. Sebelas negatif palsu adalah B, C, D, 02, 03, 05, 07, 08, 09, 10, 23. Pada versi baru semua 15 Allow, 9 Warn dan 4 Restrict sesuai untuk input lengkap. Waktu akses dan komposisi kasus ditentukan penguji. Angka 100% adalah kesesuaian aturan simulasi, tidak boleh dipakai untuk menyatakan akurasi dunia nyata.
+
+### Semua kesalahan tersisa pada uji gangguan
+
+| ID | Kondisi | Target | Hasil |
+|---|---|---|---|
+| F1 | Reels Instagram terbaca sebagai fitur tak diketahui | Warn | Allow |
+| F2 | Satu dari empat perpindahan TikTok hilang | Warn | Allow |
+| F3 | Feed foto Facebook dikenali sebagai Reels | Allow | Warn |
+| F4 | Satu dari enam perpindahan Shorts hilang | Restrict | Warn |
+
+F4 tetap benar untuk deteksi biner. F5 (duplikasi) dan F6 (autoplay) benar. Ketepatan keputusan tiga kelas adalah 2/6. Enam gangguan ini sengaja dipilih untuk mengungkap kelemahan. Proporsinya tidak mengukur tingkat kesalahan sensor riil. Integrasi perangkat harus memverifikasi identitas fitur, perpindahan yang hilang dan duplikasi sebelum rilis. Pertimbangkan ML hanya bila observasi independen menunjukkan manfaat mengenali tampilan yang ambigu.
+
+### Data lapangan versi baru
+
+Gunakan python field.py init. Satu baris private/field/scroll.csv mewakili satu rangkaian dari pembukaan sampai titik penilaian, bukan serangkaian pengukuran ulang satu sesi. Isi participant, group (ID sesi), consent=1, platform, activity dan events dari pengamatan alat. Kode m berarti perpindahan manual, g gesture dalam halaman, d pengulangan item yang sama, a autoplay. Gunakan open bila hanya ada pembukaan tanpa event lanjutan. Penilai yang tidak melihat keluaran sistem memeriksa aktivitas dan perpindahan riil secara independen lalu mengisi final 0 atau 1 serta expected Allow, Warn atau Restrict. Jangan menurunkan rujukan dari telemetry yang juga diuji. Jika ada konflik skema, pisahkan sumber lama secara aman sebelum membuat formulir. Status lintas fitur dan berakhirnya penguncian diuji terpisah melalui pengujian integrasi. Ikuti protokol kohort di bawah.
+
 ## Audit data
 
 - Setiap tugas teks memiliki 180 contoh sintetis unik setelah normalisasi, 60 grup templat, kelas seimbang buatan. Proporsi ini tidak menunjukkan prevalensi di kampus. Pembagian grup 126/27/27 menggunakan seed 42. Tiga variasi setiap templat tetap bersama. Lima fold training memilih parameter. Validasi dan tes internal demo telah sering dilihat dan hanya berguna untuk regresi. Domain yang sama dapat muncul lintas grup.
@@ -38,7 +73,7 @@ Pada 30 pesan, 3/10 urgen salah klasifikasi dan 4/20 nonurgen salah dianggap urg
 
 Judul dan domain publik di challenge.py diambil dari hasil pencarian terarah per kategori, bukan riwayat browser pengguna. Nama profil sosial diganti. Label menurut penilai tunggal, termasuk dokumentasi alat kantor sebagai pekerjaan dan bantuan layanan musik sebagai lainnya. Batas kategori dapat ambigu. Tidak ada halaman pendidikan/kerja yang diblokir dari enam kasus, tetapi empat dari delapan halaman yang menurut aturan seharusnya diblokir diizinkan. Sebelumnya set eksplorasi terpisah berisi 18 judul memberi 13 benar sebelum dan 18 setelah perluasan kosakata. Penurunan ke 10/18 di judul baru menunjukkan keterbatasan generalisasi.
 
-## Scrolling
+## Arsip scrolling sebelum revisi
 
 Model logistic regression dipilih berdasarkan log loss validasi dibanding random forest dan mayoritas. Label memiliki komponen acak. Generator hanya menguji rekonstruksi simulasi. Keputusan memakai aktivitas saat ini, tujuan tidak diketahui dan tanpa batas waktu. Konfirmasi pengguna tidak menjadi input evaluasi. Sesi sosial dipetakan ke feed Instagram dan sesi video ke Shorts. Dua profil memakai sesi yang sama. Tujuan awal terencana tidak menjamin pengguna tetap fokus. Untuk feed dengan scroll aktif, kandidat baru memungkinkan alarm walaupun pembukaan terencana jika skor mencapai 0,60. Skor 0,50 tetap berlaku untuk pembukaan tanpa rencana. Durasi minimal mengikuti profil.
 
@@ -56,7 +91,7 @@ Jalankan `python benchmark_frozen.py` untuk seed 741901 yang baru dipakai setela
 
 1. Jalankan `python field.py init`. Simpan data nyata anonim dengan izin di private/field. Gunakan kode peserta dan grup templat yang terpisah dari pengembangan dan dari periode sebelumnya. Siapkan development_ids.txt di sana berisi satu kode peserta atau grup pengembangan per baris. Jika benar-benar tidak ada pengguna untuk pengembangan, gunakan berkas kosong. Audit parafrasa dan tumpang tindih lintas sumber secara manual. Jangan membuang kasus sulit atau mengulang uji untuk memperbaiki nilai.
 2. Rekrut mahasiswa dan pekerja, ambil sampel berurutan termasuk sesi tanpa peringatan dan sesi produktif panjang. Tetapkan periode, strata, ukuran sampel dan rencana analisis sebelum melihat hasil. Laporkan kehilangan data dan kondisi yang tidak dapat dinilai. Anonimkan teks dan nama kontak. Simpan hanya host publik. Jangan mengirim CSV pribadi ke Git atau Colab.
-3. Untuk pesan dan halaman, dua penilai independen mengisi label_a dan label_b tanpa melihat prediksi. Rekonsiliasi ke final memakai konteks pengguna. Gunakan ejaan kelas dari deepfocus.LABELS dan mode dari MODES. expected adalah keputusan yang dinilai pengguna secara terpisah, Kirim/Tahan atau Izinkan/Blokir/Peringatkan. priority, call dan consent memakai 0/1. Untuk scrolling, group adalah kode sesi. Gunakan profile student/worker, platform dan activity dari activity.CATALOG, duration dan since_break dalam menit, speed dalam scroll per menit, unplanned 0/1. Pemilik sesi menilai lost atau aligned sebelum melihat skor. Catat ketidakpastian terpisah untuk audit, jangan isikan jawaban yang ditebak.
+3. Untuk pesan dan halaman, dua penilai independen mengisi label_a dan label_b tanpa melihat prediksi. Rekonsiliasi ke final memakai konteks pengguna. Gunakan ejaan kelas dari deepfocus.LABELS dan mode dari MODES. expected adalah keputusan yang dinilai pengguna secara terpisah, Kirim/Tahan atau Izinkan/Blokir/Peringatkan. priority, call dan consent memakai 0/1. Untuk scrolling gunakan skema revisi di bagian awal dokumen. Catat ketidakpastian terpisah untuk audit, jangan isikan jawaban yang ditebak.
 4. Bekukan kode dan sumber label. Jalankan sekali per kohort `python field.py pesan`, `python field.py halaman`, `python field.py scroll`. Hasil disimpan lokal beserta hash sumber dan data. Skrip menolak hasil yang sudah ada. Ia memeriksa izin, kelas, grup dalam daftar pengembangan, duplikat dan kesepakatan anotator untuk teks. Hasil memuat interval bootstrap 95% per peserta (2.000 pengambilan ulang). Interval untuk sedikit peserta atau hasil sempurna dapat menggelembungkan keyakinan. Tinjau jumlah peserta dan batas ketidakpastian secara mandiri. Jalur ini menguji demo beku, bukan personalisasi atau model --real.
 5. Setiap perubahan setelah melihat hasil membutuhkan kohort baru. Periksa secara terpisah alarm keliru, pesan urgen tertahan, halaman produktif diblokir, proporsi cek tujuan, kelas dan subkelompok. Personalisasi perlu urutan waktu prospektif terpisah. Tidak ada persetujuan rilis otomatis.
 

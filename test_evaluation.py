@@ -15,10 +15,11 @@ class EvaluationTests(unittest.TestCase):
         with self.assertRaises(ValueError): field.check([dict(consent='0')],'pesan')
 
     def test_blind_scroll(self):
-        row=dict(profile='worker',platform='TikTok',activity='For You',speed='40',duration='20',
-                 unplanned='1',since_break='20',participant='P',consent='1',group='a',final='lost')
-        with self.assertRaises(ValueError):field.check([row,dict(row,final='aligned')],'scroll')
-        field.check([row,dict(row,group='b',final='aligned')],'scroll')
+        row=dict(platform='TikTok',activity='For You',events='mmmm',expected='Warn',
+                 participant='P',consent='1',group='a',final='1')
+        negative=dict(row,final='0',events='mmm',expected='Allow')
+        with self.assertRaises(ValueError):field.check([row,negative],'scroll')
+        field.check([row,dict(negative,group='b')],'scroll')
 
     def test_routing(self):
         self.assertEqual(d.policy('pesan',d.N,.97,'Belajar',text='Bapak pingsan di garasi'),'Kirim')

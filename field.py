@@ -9,19 +9,26 @@ import numpy as np
 from sklearn.metrics import cohen_kappa_score
 import deepfocus as d
 from evaluate import text_eval,scroll_eval
-import scrolling,activity
+import activity
 
 ROOT=Path('private/field')
 BASE='participant group consent'
 SCHEMA={'pesan':BASE+' text label_a label_b final mode priority call expected',
         'halaman':BASE+' text domain label_a label_b final mode expected',
-        'scroll':BASE+' profile platform activity duration speed unplanned since_break final'}
+        'scroll':BASE+' platform activity events final expected'}
 
 
 def init():
     ROOT.mkdir(exist_ok=True,parents=True)
     for key,cols in SCHEMA.items():
         path=ROOT/(key+'.csv')
+        if path.exists() and key=='scroll':
+            with path.open(encoding='utf-8-sig') as f:
+                reader=csv.reader(f)
+                if next(reader,None)!=cols.split():
+                    if any(reader):
+                        raise ValueError('Arsipkan data scrolling lama sebelum inisialisasi')
+                    path.unlink()
         if not path.exists():
             with path.open('x',newline='',encoding='utf8') as f:
                 csv.writer(f).writerow(cols.split())
@@ -34,11 +41,13 @@ def check(rows,task):
         if any(not row.get(k,'').strip() for k in SCHEMA[task].split()) or row['consent']!='1':
             raise ValueError('Kolom wajib atau izin belum lengkap')
         if task=='scroll':
-            activity.validate(dict(row,intent='unknown'))
-            if row['final'] not in ('aligned','lost') or row['unplanned'] not in ('0','1'):
-                raise ValueError('Label sesi tidak sesuai')
-            if not (1<=int(row['duration'])<=1440 and 0<=int(row['speed'])<=80 and 0<=int(row['since_break'])<=1440):
-                raise ValueError('Periksa durasi dan kecepatan')
+            activity.validate(row)
+            if row['final'] not in ('0','1') or row['expected'] not in ('Allow','Warn','Restrict'):
+                raise ValueError('Label atau tindakan tidak valid')
+            if (row['final']=='0') != (row['expected']=='Allow'):
+                raise ValueError('Rekonsiliasi label dan tindakan rujukan')
+            if row['events']!='open' and any(c not in 'mgad' for c in row['events']):
+                raise ValueError('Periksa urutan event')
             key=(row['participant'],row['group'])
         else:
             if any(row[k] not in d.LABELS[task] for k in ('label_a','label_b','final')):
@@ -61,7 +70,7 @@ def check(rows,task):
         examples.extend([(t,'') for exampleset in (CASES,ROUTING) for v in exampleset.values() for t in v] if task=='pesan' else [(t,h) for _,t,h in PAGES])
         if seen & {(d.clean(t,d.BASE),d.host(h)) for t,h in examples}:
             raise ValueError('Tumpang tindih dengan contoh pengembangan. Audit sebelum menilai.')
-    if {r['final'] for r in rows}!=set(d.LABELS.get(task,['aligned','lost'])):
+    if {r['final'] for r in rows}!=set(d.LABELS.get(task,['0','1'])):
         raise ValueError('Belum mencakup semua kelas')
 
 
@@ -92,7 +101,7 @@ def run(task):
             raise ValueError('Partisipan atau grup pernah digunakan untuk pengembangan')
     dest=ROOT/(task+'.result.json')
     if dest.exists(): raise FileExistsError('Kohort sudah dinilai. Jangan gunakan untuk tuning.')
-    if task=='scroll': result=scroll_eval(scrolling.train_scroll()[0],rows)
+    if task=='scroll': result=scroll_eval(rows)
     else: result=text_eval(task,d.train(task),rows)
     for name in ['model','action']:
         part=result[name]

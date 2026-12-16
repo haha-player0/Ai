@@ -75,50 +75,21 @@ Dalam demo, results/pesan.json dan results/halaman.json memuat pembanding mayori
 
 Jalankan **python study.py 12** sekali untuk membuat private/study.csv dengan urutan acak berimbang untuk 12 peserta (rentang 10–20). Gunakan kode anonim. Minta persetujuan tertulis dan isi consent=1. Dua sesi masing-masing 20 menit, urutan sesuai period. Siapkan materi bacaan, kuis, frekuensi dan tingkat urgensi pesan, serta godaan halaman yang sebanding. Kondisi control tanpa penyaringan, deepfocus menggunakan aplikasi. Pengamat mencatat switches (jumlah pindah tugas), quiz (persen), urgent_seconds (detik hingga menyadari pesan urgen) serta distraction (skala 1–5). Tetapkan aturan untuk pesan yang tidak disadari sebelum uji. Isi sus1 sampai sus10 dari System Usability Scale (1–5) setelah DeepFocus. Jalankan **python study.py** untuk median selisih berpasangan, Wilcoxon dua sisi per metrik, dan median SUS. Belum ada peserta atau hasil uji pengguna.
 
-## Fitur tambahan · Anti-doomscrolling
 
-Buka bagian 6 di Colab atau kartu Anti-doomscrolling di web, termasuk sebelum memulai sesi fokus. Isi durasi, frekuensi scroll, apakah aplikasi dibuka tanpa rencana, menit sejak jeda, dan jenis aplikasi. Coba 45 menit, 35 scroll/menit, tanpa rencana, 50 menit sejak jeda, media sosial. Bandingkan dengan 2 menit, 1 scroll/menit, terencana, 2 menit sejak jeda, pesan.
+## Anti-doomscrolling • Versi perpindahan konten
 
-### Cara kerja pengingat
+Jalankan Mulai.bat di Windows atau python app.py, lalu buka http://127.0.0.1:8765. Pilih aplikasi dan fitur. Klik konten berikutnya atau geser kartu ke atas. Di Colab gunakan bagian 6. Uji ini berjalan di feed simulasi lokal. Belum ada pembacaan fitur perangkat Android atau pemblokiran aplikasi pihak ketiga.
 
-Di Windows jalankan Mulai.bat dari folder hasil ekstraksi dengan Python 3.12. Buka http://127.0.0.1:8765 setelah server siap.
+| Kondisi | Keputusan |
+|---|---|
+| Video pertama, 0–3 perpindahan, fitur lain atau fitur belum dikenali | Allow |
+| Perpindahan manual ke-4 dan ke-5 | Warn |
+| Melanjutkan dua kali setelah peringatan | Restrict selama 120 detik |
 
-Form utama menggunakan konteks aktivitas. Ringkasan tim dari 1.000 responden gabungan menyebut Instagram 95% dan TikTok sekitar 98% terkait doomscrolling pada mahasiswa. Angka TikTok adalah perkiraan dari 2% aktivitas lain. Edukasi YouTube 20% dan Marketplace Facebook 15% tidak menentukan proporsi doomscrolling. Data mentah belum tersedia. Angka tersebut menentukan prioritas pengecekan saja, tanpa menjadi label pelatihan. Pekerja memakai aturan umum.
+Sebuah perpindahan berarti media aktif yang berbeda setelah navigasi pengguna. Abaikan scroll komentar, gerakan yang tidak berpindah item, tampilan awal, transisi otomatis dan notifikasi ganda. Hanya Reels Instagram/Facebook, Shorts YouTube, For You TikTok dan feed video pendek lain yang teridentifikasi masuk hitungan. Feed foto, Marketplace, profil dan kelas panjang tetap tersedia meski pembatasan sedang aktif. Keputusan ini khusus detektor scrolling. Filter notifikasi dan penilaian judul halaman merupakan subsistem tersendiri.
 
-Saat tujuan belum jelas, ambang cek feed adalah 5 menit untuk Instagram dan TikTok mahasiswa, 10 menit untuk feed lain. Angka waktu ini asumsi desain. Peringatan risiko memerlukan skor model ≥50%, pembukaan tanpa rencana dan scroll aktif pada feed setelah ambang. Konteks lain hanya memicu pertanyaan jika sinyal yang sama muncul setelah 10 menit. Tujuan yang dikonfirmasi mengesampingkan prediksi. Pengingat batas pribadi terpisah dari prediksi. Hitung durasi dari awal aktivitas saat ini. Input hingga 1.440 menit diterima, sedangkan fitur durasi model dibatasi 120 menit. Angka benchmark lama hanya mengevaluasi model sintetis. Batas menit opsional selalu berlaku saat input diperiksa. Tidak ada pemantauan tab lain, ponsel, atau timer pemakaian otomatis. Pada sesi sosial/video ≥15 menit yang memicu peringatan risiko, pengguna bisa memilih satu cek ulang setelah 30 detik, jeda dua menit, atau tutup. Cek ulang hanya menanyakan apakah pengguna masih scrolling. Timer jeda tidak mengubah mode fokus. Di Colab sel terakhir sudah mandiri dan hanya menjalankan simulasi.
+Tombol Berhenti atau pindah ke aktivitas lain mengakhiri rangkaian sebelum terjadi pembatasan. Beralih langsung ke feed video pendek lain membawa hitungan sebelumnya. Pembatasan berlaku lintas feed pendek selama server hidup dan berakhir otomatis. Pembatasan memakai jam monoton. Menutup server menghapus status. Gunakan satu server per pengguna. Jangan menganggap hitungan ini bukti langsung seseorang meninggalkan pekerjaan.
 
-### Data lapangan untuk cek ulang
+API lokal menerima op scroll, platform, activity dan event open, move, auto, gesture, stop atau status. Untuk open, move dan auto, sertakan seq bilangan bulat positif yang terus naik dan item token unik sementara untuk media aktif. Selalu mulai dengan open. Jangan mengirim judul, identitas akun atau isi layar. Seluruh status baru hanya disimpan di memori. Data pribadi versi lama tidak dipakai.
 
-Sumber CC0 [Meinhardt, Dragic, Colley, Lukoff & Rukzio (2026), Can't Stop, IMWUT](https://doi.org/10.1145/3831979). Unduh [main_data.csv](https://github.com/luca-maxim/Cant_Stop/blob/9e41623df8c4d24f9aecef99f4545c16e9222d73/Study%20Data/data/main_data.csv) ke private/ dan jalankan `python validate_field.py private/main_data.csv`. Analisis ini dibuat untuk DeepFocus. File pilot tidak ditambahkan karena sebagian besar waktu kejadian beririsan. Data per peserta tidak disalin ke repo.
-
-Dari 1.611 observasi utama, pilih peserta yang mengalami ketiga jenis intervensi (104 orang, 1.318 kejadian). Fokus pada 456 pop-up setelah 15 menit scrolling. Pertahankan respons panjang karena targetnya waktu sampai aplikasi ditutup ≥120 detik. Uji ambang 5–30 detik dengan 5 fold yang memisahkan peserta, pilih F1 tertinggi pada train. Seluruh fold memilih 30 detik, batas terlama yang diuji. Pada 137 kejadian aplikasi belum ditutup sebelum 30 detik, 103 bertahan setidaknya 120 detik. Ini mendukung pilihan waktu untuk mencoba cek ulang. Durasi 120 detik otomatis mencakup 30 detik sehingga recall sempurna pada perbandingan ini bersifat mekanis. Studi ini tidak menguji efektivitas pengingat kedua dan tidak menyediakan label kehilangan kendali. Pengguna web perlu meminta cek ulang secara eksplisit.
-
-### Simulasi dan reproduksi
-
-`python benchmark_scroll.py` membandingkan pengingat pada input identik tanpa batas pribadi. Log loss validasi menilai kualitas skor probabilitas dan memilih Logistic Regression dibanding Random Forest serta tebakan mayoritas. Demo tetap menggunakan 1.500 sesi sintetis, termasuk ketika model teks memakai --real. Pada 225 data uji internal akurasi 66,67%, macro-F1 0,661. Direct scoring dan alarm dengan ambang 50% menghasilkan keputusan sama kecuali seri. Sesi baru dari generator yang sama tetap sintetis.
-
-| Konfigurasi | Akurasi 10.000 | Akurasi 50.000 | Precision 50.000 | Recall 50.000 | Alarm keliru 50.000 |
-|---|---:|---:|---:|---:|---:|
-| Random Forest 65% lama | 60,89% | 61,28% | 76,80% | 26,67% | 1.916 |
-| Random Forest 50% | 64,87% | 65,33% | 64,40% | 60,69% | 7.981 |
-| Logistic Regression 50% | 66,69% | 67,11% | 67,58% | 59,35% | 6.775 |
-
-Tidak ada angka akurasi doomscrolling manusia dari simulasi ini. Skor tidak mengukur diagnosis atau isi berita. Sasaran perilaku yang dipakai ialah scrolling tanpa tujuan yang berlanjut melebihi niat pengguna.
-
-### Personalisasi lokal
-
-Gunakan satu instalasi per orang. Buka “Latih dengan sesi saya” dan nilai sesi nyata sebelum melihat skor. Catat sesi sesuai tujuan maupun kebablasan, satu kali per sesi. Persetujuan diperlukan setiap kali menyimpan. Lima fitur model, durasi asli, profil, platform, aktivitas dan label masuk tabel scroll_samples di focus.sqlite, tanpa isi halaman. Tanpa pilihan simpan, input scrolling tidak disimpan. Tombol hapus membersihkan contoh scrolling untuk seluruh profil lokal dan tidak menghapus log fokus. Jangan gunakan profil bersama.
-
-Mulai 60 contoh, evaluasi model lokal terhadap 25% sesi terbaru, dengan sedikitnya 10 sampel tiap kelas di train dan 5 di validasi. Jika macro-F1 dan recall positif masing-masing ≥0,70, model dilatih ulang memakai semua contoh pribadi. Jika belum memenuhi syarat, aplikasi menampilkan status dan menggunakan demo sintetis. Ini syarat percobaan, bukan jaminan akurasi. Untuk laporan final gunakan sesi prospektif terpisah yang belum dipakai memilih model. Skor dan prediksi tidak pernah menjadi label otomatis.
-
-### Arsip sebelum optimasi • 17 Desember 2026
-
-Pada commit bbdc7bb, jalankan `python benchmark_context.py` untuk membandingkan model dan keputusan akhir pada sesi yang sama. Dari 50.000 sesi sintetis (seed 19643), ambil 24.946 sesi sosial/video. Pemetaan uji menganggap semua sesi sosial sebagai feed Instagram dan video sebagai Shorts, dengan tujuan belum diketahui dan tanpa batas waktu pribadi. Kedua profil diuji pada baris yang sama. Hanya tindakan risk dihitung sebagai alarm. Pertanyaan cek tujuan dihitung terpisah dan bisa mengganggu pengguna. Angka ini tidak mengukur kinerja pada manusia atau distribusi aplikasi sesungguhnya.
-
-| Keputusan | Akurasi | Precision | Recall | Alarm keliru | Terlewat | Cek tujuan |
-|---|---:|---:|---:|---:|---:|---:|
-| Model sebelum aturan | 66,98% | 66,81% | 60,44% | 3.554 | 4.682 | 0 |
-| Mahasiswa | 62,13% | 67,30% | 39,24% | 2.257 | 7.191 | 14.158 |
-| Pekerja | 61,83% | 67,63% | 37,51% | 2.125 | 7.396 | 12.469 |
-
-Uji ulang HTTP mode Belajar pada kasus simulasi lama menghasilkan 47/60 label pesan dan 50/60 label halaman benar. Seluruh 20 pesan urgen terkirim, termasuk lima yang tidak dikenali model sebagai urgen. Sebanyak 17/40 pesan nonurgen ikut terkirim. Set uji ini sudah pernah dipakai. Validasi lapangan tetap memerlukan label pengguna per sesi.
+Jalankan python benchmark_context.py dan python -m unittest. Lihat [hasil, kesalahan, dan protokol lapangan](EXPERIMENTS.md). scrolling.py, benchmark_scroll.py dan benchmark_frozen.py hanya untuk reproduksi model lama. Model tersebut tidak lagi dimuat aplikasi.

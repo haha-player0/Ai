@@ -6,7 +6,6 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 from scipy.stats import binomtest
 import deepfocus as d
 import activity
-import scrolling
 
 
 def metrics(truth, pred, labels):
@@ -51,24 +50,15 @@ def text_eval(task,bundle,rows):
         productive_blocked=sum(y in (d.E,d.W) and p=='Blokir' for y,p in zip(truth,actions)))
 
 
-def scroll_eval(model,rows):
-    truth,pred,actions=[],[],[]
-    checks=0
-    for row in rows:
-        # Never show the model a user's final intention or response.
-        data=dict(profile=row['profile'],platform=row['platform'],activity=row['activity'],
-                  duration=int(row['duration']),speed=int(row['speed']),unplanned=row['unplanned']=='1',
-                  intent='unknown')
-        app=activity.validate(data)
-        result=scrolling.check_session(model,min(data['duration'],120),data['speed'],
-              data['unplanned'],min(int(row['since_break']),120),app)
-        action=activity.decide(data,result)['action']
-        truth.append(row['final'])
-        pred.append('lost' if result['remind'] else 'aligned')
-        actions.append('lost' if action=='risk' else 'aligned')
-        checks+=action=='check'
-    return dict(model=metrics(truth,pred,['aligned','lost']),
-                action=metrics(truth,actions,['aligned','lost']),checks=checks)
+def scroll_eval(rows):
+    # Independent observer annotations are never given to the detector.
+    results=[activity.replay(r['platform'],r['activity'],'' if r['events']=='open' else r['events']) for r in rows]
+    return dict(model=metrics([int(r['final']) for r in rows],
+                              [int(x['doomscrolling']) for x in results],[0,1]),
+                action=metrics([r['expected'] for r in rows],[x['action'] for x in results],
+                               ['Allow','Warn','Restrict']),
+                errors=[i+2 for i,(r,x) in enumerate(zip(rows,results))
+                        if r['expected']!=x['action'] or int(r['final'])!=x['doomscrolling']])
 
 
 def challenge():
