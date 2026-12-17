@@ -114,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=='__main__':
     folder=Path('private') if '--real' in sys.argv else None
-    source='Data responden' if folder else 'Demo sintetis'
-    models={t:df.train(t,folder) for t in df.LABELS}
+    source='Data responden' if folder else 'Model eksperimen · Data publik'
+    models={t:(df.train(t,folder) if folder else df.deployed(t)) for t in df.LABELS}
     print('Buka http://127.0.0.1:8765',flush=True)
     HTTPServer(('127.0.0.1',8765),Handler).serve_forever()

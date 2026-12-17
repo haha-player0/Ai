@@ -1,8 +1,8 @@
 # DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa
 
-Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka demo sintetis di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/deepfocus-context/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
+Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka eksperimen model publik di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/deepfocus-context/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
 
-**Eksperimen belum lolos target 95% per fungsi. Jangan merge.** Baca [catatan eksperimen dan protokol lapangan](EXPERIMENTS.md).
+**Eksperimen belum lolos target 95% per fungsi. Jangan merge.** Baca [hasil uji publik dan keterbatasan](PUBLIC_DATA.md) serta [catatan eksperimen dan protokol lapangan](EXPERIMENTS.md).
 
 ## Cakupan proposal Kelompok 10
 
@@ -26,7 +26,7 @@ python -m unittest
 python app.py
 ```
 
-Setelah training selesai, buka http://127.0.0.1:8765 di komputer yang sama. Tekan Ctrl+C untuk berhenti. Model dilatih ulang saat aplikasi dijalankan. Mode default memakai 180 pesan dan 180 pasangan judul/domain sintetis. Masing-masing berasal dari 60 templat. Hasil hanya untuk pemeriksaan fungsi. Jangan menggunakannya untuk menyimpulkan akurasi dunia nyata.
+Buka http://127.0.0.1:8765 di komputer yang sama. Tekan Ctrl+C untuk berhenti. Aplikasi memuat bobot lokal public_weights.json. Mode default, Colab, evaluate.py dan field.py memakai model publik yang sama. Gunakan mode ini hanya untuk simulasi. Belum aman untuk menahan pesan masuk secara otomatis. Opsi --real menjalankan pelatihan terpisah pada berkas responden.
 
 1. Pilih Belajar dan timer 20 menit. Coba “promo gratis ongkir”, lalu ulangi dengan Prioritas. Buka digest untuk membaca pesan tertahan.
 2. Cek “feed teman” di instagram.com. Pilih Istirahat 5 menit dan cek ulang. Jeda berakhir otomatis saat anggaran habis atau sesi selesai. Pengguna bisa kembali lebih awal.
@@ -77,7 +77,7 @@ Nilai tujuan utama judul sebelum domain. Pesan atasan tidak otomatis Urgen. Jika
 
 Setelah normalisasi dan deduplikasi, cari pemisahan grup mendekati 70/15/15 pada data responden yang meminimalkan selisih proporsi tiap kelas. Tambahkan SMS lama ke train saja. Periksa ukuran aktual karena pembulatan grup dan tambahan SMS mengubah rasio total. Lima fold berkelompok di train memilih parameter berdasarkan macro-F1. TF-IDF di-fit ulang per fold. Validasi memilih model dan ambang Urgen berdasarkan recall sampai 0,90 lalu macro-F1. Untuk halaman gunakan akurasi. Test tidak menentukan pemenang.
 
-Dalam demo, results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu seluruh input uji. Jika nilai validasi seri, dipakai macro-F1 CV terbaik. Dalam mode --real, hasil disimpan untuk validasi saja. Uji eksternal melalui field.py memakai model demo beku, bukan hasil --real. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
+Dalam pelatihan sintetis lama lewat deepfocus.train, results/pesan.json dan results/halaman.json memuat pembanding mayoritas, aturan, Naive Bayes, Logistic Regression, Linear SVM dan Random Forest, matriks kebingungan (baris aktual), metrik per kelas, performa per ragam, selisih dengan aturan dan waktu seluruh input uji. Jika nilai validasi seri, dipakai macro-F1 CV terbaik. Dalam mode --real, hasil disimpan untuk validasi saja. Uji eksternal melalui field.py memakai model publik beku, bukan hasil --real. Laporkan juga apakah model mengungguli aturan. Tetapkan data uji sebelum eksperimen akhir dan jangan menyesuaikan model dari hasilnya.
 
 Untuk evaluasi akhir model responden, bekukan kode, versi lingkungan dan data anonim. Jalankan `python final_test.py pesan` dan `python final_test.py halaman` masing-masing sekali. Hanya 15% data responden yang disisihkan dipakai untuk pengujian. Skrip menolak menimpa laporan di private/evaluation. Periksa hasil per kelas, per ragam bahasa, selisih dengan aturan dan ketidakpastian. Jangan ulangi tuning pada hasil tersebut. Perubahan data atau versi pustaka dapat mengubah pembagian, jadi pertahankan versi selama eksperimen.
 

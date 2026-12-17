@@ -24,8 +24,22 @@ print(hasil['action'], '·',hasil['count'],'perpindahan · pembatasan',hasil['re
 '''
 cells[11]['source']=(header+code('activity')+'\n'+footer).splitlines(True)
 cells[7]['source']=[s.replace('prioritas,panggilan))','prioritas,panggilan,pesan))') for s in cells[7]['source']]
-cells[0]['source'][1]='**Belum tervalidasi di lapangan.** Demo memakai 180 contoh per tugas serta 18 pesan dan 36 halaman tambahan khusus pelatihan. Semua angka pada notebook adalah simulasi. Target rilis ≥95% per fungsi dan per keputusan akhir. Tabel di bawah mencatat sasaran proposal kelompok.\n'
 cells[0]['source'][0]='# DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa\n'
+cells[0]['source'][1]='Eksperimen dengan data publik dan contoh sintetis. Skor berasal dari forum dan halaman berlabel sementara. Belum teruji di perangkat mahasiswa.\n'
+cells[1]['source']=(code('public_model')+'\n'+''.join(cells[1]['source'])).splitlines(True)
+cells[0]['source']=[s.replace('Ai#readme','Ai/tree/deepfocus-context#readme').replace('dan waktu.','dan petunjuk semantik.').replace('sama dengan deepfocus.py','menggabungkan modul model dan kebijakan') for s in cells[0]['source']]
+cells[2]['source']=['## 2. Muat bobot beku\n','Training dilakukan di luar notebook dengan train_public.py. Model pesan memakai dua jalur bahasa. Model halaman menggabungkan judul dan domain dengan petunjuk tujuan.']
+spec=Path('public_weights.json').read_text()
+import hashlib
+test=json.loads(Path('public_test.json').read_text())
+assert test['weights_sha256']==hashlib.sha256(spec.encode()).hexdigest()
+cells[3]['source']=(['#@title Muat parameter model publik\n','specs=json.loads(\n']+
+    [repr(spec[i:i+160])+'\n' for i in range(0,len(spec),160)]+
+    [")\n","message_model=deployed('pesan',specs)\n","page_model=deployed('halaman',specs)\n"])
+cells[4]['source']=['## 3. Hasil uji tersimpan\n','Data forum berbahasa Inggris memakai konversi skor urgensi. Label halaman berasal dari pencarian dan tinjauan awal. Ini ringkasan pengujian sebelumnya, tanpa menjalankan ulang data mentah.']
+summary={t:[test[t]['model']['n'],test[t]['model']['accuracy'],test[t]['model']['macro']['f1'],test[t]['action']['accuracy']] for t in ('pesan','halaman')}
+cells[5]['source']=['summary='+repr(summary)+'\n',"for task,(n,acc,f1,action) in summary.items():print(task,n,'akurasi',format(acc,'.2%'),'macro-F1',format(f1,'.2%'),'keputusan',format(action,'.2%'))\n"]
+cells[6]['source']=['## 4. Coba keputusan DeepFocus\n','Skor adalah dukungan model statistik untuk label. Pengaman dapat mengubah keputusan. Gunakan contoh fiktif.']
 env={}
 for cell in cells:
     if cell['cell_type']!='code':continue

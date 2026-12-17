@@ -102,7 +102,7 @@ def run(task):
     dest=ROOT/(task+'.result.json')
     if dest.exists(): raise FileExistsError('Kohort sudah dinilai. Jangan gunakan untuk tuning.')
     if task=='scroll': result=scroll_eval(rows)
-    else: result=text_eval(task,d.train(task),rows)
+    else: result=text_eval(task,d.deployed(task),rows)
     for name in ['model','action']:
         part=result[name]
         part['participant_bootstrap95']=clustered_interval(rows,part.pop('_hits'))
@@ -111,7 +111,7 @@ def run(task):
     result.update(participants=len(sizes),max_rows_per_person=max(sizes.values()),
         groups=len(set(r['group'] for r in rows)),
         dataset_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-        source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in Path('.').glob('*.py')},
+        source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [*Path('.').glob('*.py'),Path('public_weights.json')]},
         status='MANUAL_REVIEW_REQUIRED')
     with dest.open('x',encoding='utf8') as f:json.dump(result,f,indent=2)
     print(dest,result['model']['accuracy'],result['action']['accuracy'])

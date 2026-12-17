@@ -63,12 +63,13 @@ def scroll_eval(rows):
 
 def challenge():
     from challenge import CASES,PAGES
-    return {task:text_eval(task,d.train(task),rows) for task,rows in [
+    return {task:text_eval(task,d.deployed(task),rows) for task,rows in [
       ('pesan',[dict(text=t,final=k) for k,v in CASES.items() for t in v]),
       ('halaman',[dict(text=t,domain=h,final=d.LABELS['halaman'][k]) for k,t,h in PAGES])]}
 
 
 if __name__=='__main__':
+    Path('results').mkdir(exist_ok=True)
     report=challenge()
     for item in report.values():
         for key in ['model','action']:item[key].pop('_hits')
@@ -77,7 +78,7 @@ if __name__=='__main__':
         print(task,[(k,result[k]['accuracy']) for k in ('model','action')])
     from challenge import ROUTING
     rows=[dict(text=t,final=k) for k,v in ROUTING.items() for t in v]
-    followup=text_eval('pesan',d.train('pesan'),rows)
+    followup=text_eval('pesan',d.deployed('pesan'),rows)
     for k in ('model','action'):followup[k].pop('_hits')
     Path('results/routing.json').write_text(json.dumps(followup,indent=2),encoding='utf8')
-    print('Fresh routing',followup['model']['correct'],followup['action']['matrix'])
+    print('Development routing',followup['model']['correct'],followup['action']['matrix'])

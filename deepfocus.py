@@ -1,6 +1,7 @@
 """DeepFocus. Training runs locally unless explicitly executed in a cloud notebook."""
 from signals import enrich, safeguard, immediate_change
 from edge import extra
+from public_model import make_public,representation,decisions
 import json
 import re
 import time
@@ -304,7 +305,17 @@ def train(task,folder=None,out=Path('results'),*,final_test=False):
     print(np.array(details[winner]['matrix']))
     return result
 
+def deployed(task,specs=None):
+    return make_public(task,LABELS[task],specs)
+
+
 def predict(bundle,text,domain=''):
+    if len(bundle)==2:
+        h=host(domain) if bundle[1] is None else ''
+        x=representation(text,h,clean,BASE,enrich)
+        if not x:return 'Tidak dikenal',0.
+        y,score=decisions(bundle,[x],[h])
+        return bundle[0].labels[y[0]],float(score[0])
     model,t,lex=bundle
     x=(clean(text,lex)+' '+host(domain)).strip()
     if not x: return 'Tidak dikenal',0.
