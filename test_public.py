@@ -11,7 +11,7 @@ class PublicInference(unittest.TestCase):
             model=d.deployed(task)
             hosts=['unknown.test' if task=='halaman' else '']*len(texts)
             x=[representation(t,h,d.clean,d.BASE,d.enrich) for t,h in zip(texts,hosts)]
-            labels,scores=decisions(model,x,hosts)
+            labels,scores=decisions(model,x,hosts,texts)
             for t,h,y,s in zip(texts,hosts,labels,scores):
                 label,score=d.predict(model,t,h)
                 self.assertEqual(label,d.LABELS[task][y])

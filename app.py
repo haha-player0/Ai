@@ -62,7 +62,7 @@ def process(data):
         domain=data.get('domain','').strip() if op=='halaman' else ''
         if not text or (op=='halaman' and not df.host(domain)): raise ValueError()
         label,score=df.predict(models[op],text,domain)
-        action=df.policy(op,label,score,mode,data.get('priority'),data.get('call'),text)
+        action=df.policy(op,label,score,mode,data.get('priority'),data.get('call'),text,models[op])
         key=uuid4().hex
         db.execute('INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)',(key,sid,now-s['start'],mode,op,label,score,action,''))
         db.commit()
@@ -115,6 +115,9 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
     folder=Path('private') if '--real' in sys.argv else None
     source='Data responden' if folder else 'Model eksperimen · Data publik'
-    models={t:(df.train(t,folder) if folder else df.deployed(t)) for t in df.LABELS}
+    if '--candidate' in sys.argv and folder:raise SystemExit('Pilih satu varian')
+    candidate=df.candidate_specs() if '--candidate' in sys.argv else None
+    if candidate:source='Kandidat eksperimen · Belum lolos validasi'
+    models={t:(df.train(t,folder) if folder else df.deployed(t,candidate)) for t in df.LABELS}
     print('Buka http://127.0.0.1:8765',flush=True)
     HTTPServer(('127.0.0.1',8765),Handler).serve_forever()

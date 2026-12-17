@@ -1,4 +1,5 @@
 """Portable text model. Only quantized numeric parameters and public host counts travel."""
+from context_features import augment,route_hint
 import base64
 import zlib
 import re
@@ -45,7 +46,10 @@ def representation(text,domain,clean_fn,lex,enrich_fn):
 
 class PublicModel:
     def __init__(self,spec,labels):
+        self.hold_at=spec.get('hold_at',.55)
         self.labels=labels
+        self.style=spec.get('style','base')
+        self.path_strength=spec.get('path_strength',0)
         self.width=spec['width']
         self.idf=unpack(spec['idf'])
         self.coef=unpack(spec['coef'])
@@ -108,15 +112,25 @@ def english(text):
     return len(set(text.lower().split())&ENGLISH)>=2
 
 
-def decisions(models,texts,domains):
+def decisions(models,texts,domains,raw=None,urls=None):
     """Select message expert by language markers. Page model uses public training hosts only."""
     primary,aux=models
-    probs=primary.probabilities(texts,domains)
+    raw=texts if raw is None else raw
+    urls=domains if urls is None else urls
+    task='pesan' if aux is not None else 'halaman'
+    primary_x=[augment(x,task,t,u,primary.style) for x,t,u in zip(texts,raw,urls)]
+    probs=primary.probabilities(primary_x,domains)
+    if primary.path_strength:
+        for i,x in enumerate(primary_x):
+            hint=route_hint(x)
+            if hint is not None:
+                probs[i,hint]+=primary.path_strength
+                probs[i]/=1+primary.path_strength
     limits=np.full(len(texts),primary.cutoff,dtype=float)
     if aux is not None:
         selected=[i for i,x in enumerate(texts) if not english(x)]
         if selected:
-            probs[selected]=aux.probabilities([texts[i] for i in selected],['']*len(selected))
+            probs[selected]=aux.probabilities([augment(texts[i],task,raw[i],'',aux.style) for i in selected],['']*len(selected))
             limits[selected]=aux.cutoff
     elif primary.intent:
         for i,x in enumerate(texts):

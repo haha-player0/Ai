@@ -1,7 +1,7 @@
 """DeepFocus. Training runs locally unless explicitly executed in a cloud notebook."""
 from signals import enrich, safeguard, immediate_change
 from edge import extra
-from public_model import make_public,representation,decisions
+from public_model import make_public,representation,decisions,english
 import json
 import re
 import time
@@ -305,6 +305,13 @@ def train(task,folder=None,out=Path('results'),*,final_test=False):
     print(np.array(details[winner]['matrix']))
     return result
 
+def candidate_specs():
+    base=Path(__file__).resolve().parent
+    specs=json.loads((base/'public_weights.json').read_text())
+    specs.update(json.loads((base/'context_weights.json').read_text()))
+    return specs
+
+
 def deployed(task,specs=None):
     return make_public(task,LABELS[task],specs)
 
@@ -314,7 +321,7 @@ def predict(bundle,text,domain=''):
         h=host(domain) if bundle[1] is None else ''
         x=representation(text,h,clean,BASE,enrich)
         if not x:return 'Tidak dikenal',0.
-        y,score=decisions(bundle,[x],[h])
+        y,score=decisions(bundle,[x],[h],[text],[domain])
         return bundle[0].labels[y[0]],float(score[0])
     model,t,lex=bundle
     x=(clean(text,lex)+' '+host(domain)).strip()
@@ -325,9 +332,12 @@ def predict(bundle,text,domain=''):
     y=decide(p,model.classes_,t)[0]
     return str(y),float(p[0,list(model.classes_).index(y)])
 
-def policy(task,label,score,mode,priority=False,call=False,text=''):
+def policy(task,label,score,mode,priority=False,call=False,text='',bundle=None):
     if task=='pesan':
-        return 'Kirim' if priority or call or safeguard(text.lower()) or immediate_change(text.lower()) or label==U or score<.55 or mode=='Istirahat' else 'Tahan'
+        minimum=.55
+        if bundle and len(bundle)==2 and english(clean(text,BASE)):
+            minimum=max(minimum,bundle[0].hold_at)
+        return 'Kirim' if priority or call or safeguard(text.lower()) or immediate_change(text.lower()) or label==U or score<minimum or mode=='Istirahat' else 'Tahan'
     if score<.55 or mode=='Istirahat': return 'Izinkan'
     if label in [S,B] or (label==V and mode!='Nonton'): return 'Blokir'
     if label==O or (mode=='Nonton' and label==W): return 'Peringatkan'

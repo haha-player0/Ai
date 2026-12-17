@@ -4,6 +4,10 @@ Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halama
 
 **Eksperimen belum lolos target 95% per fungsi. Jangan merge.** Baca [hasil uji publik dan keterbatasan](PUBLIC_DATA.md) serta [catatan eksperimen dan protokol lapangan](EXPERIMENTS.md).
 
+## Kandidat dengan konteks tambahan
+
+Jalankan `python app.py --candidate` untuk menguji model baru di komputer lokal. Masukkan judul dan domain atau URL publik. Di notebook gunakan `candidate = True` sebelum menjalankan sel simulasi. Hasil [evaluasi berpasangan](REDEVELOPMENT.md) menunjukkan regresi pada filter pesan. Mode awal tetap memakai model sebelumnya. Kedua pilihan hanya untuk eksperimen. Pengiriman ulang event scrolling tersedia pada keduanya.
+
 ## Cakupan proposal Kelompok 10
 
 - Gerbang pesan memprediksi Urgen, Penting–tunda, atau Tidak penting. Isi pesan tertahan masuk digest di memori tab. Daftar nama samaran prioritas tetap di tab dan hanya status prioritas diteruskan ke server lokal.

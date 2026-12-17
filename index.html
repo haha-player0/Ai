@@ -28,7 +28,7 @@
 <div id="stats"><div><small>Disampaikan</small><b>0</b></div><div><small>Ditahan</small><b>0</b></div><div><small>Fokus terpanjang</small><b>00:00</b></div><div><small>Indeks fragmentasi / jam</small><b>0</b></div></div>
 <small id="explain">Indeks dihitung dari pesan yang disampaikan dan percobaan membuka halaman di luar mode per jam. Tersedia setelah satu menit.</small>
 <fieldset disabled id="tools"><div class="grid"><section><h2>Pesan masuk</h2><input type="text" id="sender" aria-label="Nama samaran pengirim" placeholder="Pengirim (opsional)" autocomplete="off"><textarea rows="3" id="msg" aria-label="Isi pesan" placeholder="Contoh: Tolong telepon sekarang"></textarea><div class="row"><label><input type="checkbox" id="priority"> Prioritas</label><label><input type="checkbox" id="call"> Panggilan</label></div><p><button id="send">Periksa pesan</button></p></section>
-<section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain, misalnya youtube.com" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
+<section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain atau URL tanpa data pribadi" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
 <section><details id="digest"><summary>Ringkasan pesan tertahan <span id="heldCount">0 pesan</span></summary><div id="held"></div></details></section>
 <section><h2>Keputusan sesi</h2><small>Skor relatif model. Simulasi ini tidak mengakses pesan atau memblokir browser. Isi input hilang saat halaman ditutup atau sesi baru dimulai.</small><div id="feed" aria-live="polite"></div></section>
 <section>
@@ -81,7 +81,7 @@ async function analyze(op){
  const box=op==='pesan'?$('msg'):$('title'),text=box.value
  const sender=$('sender').value.trim().toLowerCase()
  const priority=$('priority').checked || !!sender && $('contacts').value.toLowerCase().split(/\r?\n/).map(x=>x.trim()).includes(sender)
- const r=await api(op,{text,domain:$('domain').value,priority,call:$('call').checked})
+ const r=await api(op,{text,domain:op==='halaman'?$('domain').value.split(/[?#]/)[0]:'',priority,call:$('call').checked})
  const item=document.createElement('article'),title=document.createElement('strong')
  title.textContent=r.action+' · '+r.label+' · '+Math.round(100*r.score)+'% · '+r.reason;item.append(title)
  if(r.action==='Tahan'){let h=document.createElement('article');h.textContent=text;$('held').append(h)}else item.append(document.createTextNode(text))
@@ -96,7 +96,7 @@ async function analyze(op){
 }
 $('send').onclick=()=>analyze('pesan');$('check').onclick=()=>analyze('halaman')
 const catalog={{CATALOG}}
-let sequence=0, busy=false, wake, y0=null, stopped=false
+let sequence=0, manualTotal=0, busy=false, wake, y0=null, stopped=false
 $('platform').replaceChildren(...Object.keys(catalog).map(x=>new Option(x,x)))
 function populate(){
  $('activity').replaceChildren(...catalog[$('platform').value].map(x=>new Option(x,x)))
@@ -111,8 +111,16 @@ async function dispatch(event){
  const controls=['nextClip','gesture','leave','platform','activity']
  controls.forEach(k=>$(k).disabled=true)
  try{
-  const seq=sequence+1
-  const r=await api('scroll',{event,platform,activity,seq,item:String(seq)})
+  const seq=++sequence
+  if(event==='open'||event==='stop')manualTotal=0
+  if(short&&event==='move')manualTotal++
+  const packet={event,platform,activity,seq,item:String(seq),manual_total:manualTotal}
+  let r
+  try{r=await api('scroll',packet)}
+  catch(error){
+   if(event!=='move'||!(error instanceof TypeError))throw error
+   r=await api('scroll',packet)
+  }
   sequence=r.seq
   stopped=event==='stop'
   const locked=r.action==='Restrict'
@@ -126,7 +134,13 @@ async function dispatch(event){
   $('nextClip').disabled=locked
   $('leave').disabled=$('gesture').disabled=locked||stopped
   if(locked)wake=setTimeout(()=>dispatch('status'),1000)
- }finally{busy=false}
+ }catch(err){
+  controls.forEach(k=>$(k).disabled=false)
+  throw err
+ }finally{
+  controls.forEach(k=>{if(!['nextClip','gesture','leave'].includes(k))$(k).disabled=false})
+  busy=false
+ }
 }
 $('platform').onchange=()=>{populate();dispatch('open')}
 $('activity').onchange=()=>dispatch('open')

@@ -42,7 +42,7 @@ def text_eval(task,bundle,rows):
         mode=row.get('mode','Belajar')
         truth.append(row['final'])
         pred.append(label)
-        actions.append(d.policy(task,label,score,mode,row.get('priority')=='1',row.get('call')=='1',row['text']))
+        actions.append(d.policy(task,label,score,mode,row.get('priority')=='1',row.get('call')=='1',row['text'],bundle))
         target.append(row.get('expected') or d.policy(task,row['final'],1.,mode))
     names=['Kirim','Tahan'] if task=='pesan' else ['Izinkan','Blokir','Peringatkan']
     return dict(model=metrics(truth,pred,d.LABELS[task]),action=metrics(target,actions,names),

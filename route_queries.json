@@ -1,0 +1,457 @@
+[
+ {
+  "q": "freecodecamp.org/news programming",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "codecademy.com/learn python",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "britannica.com/science biology",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "quipper.com/id/blog/mapel rumus",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "zenius.net/blog materi",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "ocw.ui.ac.id kuliah",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "saylor.org course",
+  "y": 0,
+  "split": "train"
+ },
+ {
+  "q": "khanacademy.org/science biology",
+  "y": 0,
+  "split": "dev"
+ },
+ {
+  "q": "openstax.org/books chapter",
+  "y": 0,
+  "split": "dev"
+ },
+ {
+  "q": "study.com/academy/lesson chemistry",
+  "y": 0,
+  "split": "dev"
+ },
+ {
+  "q": "gramedia.com/literasi rumus",
+  "y": 0,
+  "split": "test"
+ },
+ {
+  "q": "learn.microsoft.com/en-us/training/modules python",
+  "y": 0,
+  "split": "test"
+ },
+ {
+  "q": "tutorialspoint.com python tutorial",
+  "y": 0,
+  "split": "test"
+ },
+ {
+  "q": "mathworld.wolfram.com math",
+  "y": 0,
+  "split": "test"
+ },
+ {
+  "q": "trello.com/templates project board",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "airtable.com/templates project management",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "canva.com/templates presentation",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "asana.com/templates project tracker",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "smartsheet.com templates project",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "miro.com/templates project",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "notion.com/templates task management",
+  "y": 1,
+  "split": "train"
+ },
+ {
+  "q": "atlassian.com/software/confluence/templates project",
+  "y": 1,
+  "split": "dev"
+ },
+ {
+  "q": "lucidchart.com/pages/templates flowchart",
+  "y": 1,
+  "split": "dev"
+ },
+ {
+  "q": "monday.com/templates work",
+  "y": 1,
+  "split": "dev"
+ },
+ {
+  "q": "coda.io/templates project",
+  "y": 1,
+  "split": "test"
+ },
+ {
+  "q": "clickup.com/templates marketing",
+  "y": 1,
+  "split": "test"
+ },
+ {
+  "q": "wrike.com/templates project",
+  "y": 1,
+  "split": "test"
+ },
+ {
+  "q": "sheetgo.com/templates spreadsheet",
+  "y": 1,
+  "split": "test"
+ },
+ {
+  "q": "youtube.com/watch official music video",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "rottentomatoes.com/tv episodes watch",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "viki.com/tv korean drama",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "pluto.tv/on-demand/movies watch",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "tubitv.com/movies watch",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "music.amazon.com/albums songs",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "tv.apple.com/id/movie film",
+  "y": 2,
+  "split": "train"
+ },
+ {
+  "q": "vimeo.com film trailer",
+  "y": 2,
+  "split": "dev"
+ },
+ {
+  "q": "imdb.com/title film movie",
+  "y": 2,
+  "split": "dev"
+ },
+ {
+  "q": "hoopladigital.com/movie stream",
+  "y": 2,
+  "split": "dev"
+ },
+ {
+  "q": "paramountplus.com/shows episodes",
+  "y": 2,
+  "split": "test"
+ },
+ {
+  "q": "deezer.com/album music",
+  "y": 2,
+  "split": "test"
+ },
+ {
+  "q": "watch.plex.tv/movie watch",
+  "y": 2,
+  "split": "test"
+ },
+ {
+  "q": "jiosaavn.com/song listen",
+  "y": 2,
+  "split": "test"
+ },
+ {
+  "q": "instagram.com/reels funny",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "reddit.com/r/aww/comments kitten",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "facebook.com/reels funny",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "tiktok.com/@ video viral",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "threads.net/@ post video",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "youtube.com/shorts indonesia",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "pinterest.com/pin aesthetic ideas",
+  "y": 3,
+  "split": "train"
+ },
+ {
+  "q": "tumblr.com/tagged memes",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "bsky.app/profile post funny",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "x.com/status viral",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "imgur.com/gallery funny",
+  "y": 3,
+  "split": "test"
+ },
+ {
+  "q": "9gag.com/gag meme",
+  "y": 3,
+  "split": "test"
+ },
+ {
+  "q": "ifunny.co/picture funny",
+  "y": 3,
+  "split": "test"
+ },
+ {
+  "q": "lemmy.ca/post memes",
+  "y": 3,
+  "split": "test"
+ },
+ {
+  "q": "ebay.com/itm laptop",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "amazon.com/dp smartphone",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "walmart.com/ip headphones",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "newegg.com/p laptop",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "etsy.com/listing handmade",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "blibli.com/p sepatu nike",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "bhinneka.com laptop harga",
+  "y": 4,
+  "split": "train"
+ },
+ {
+  "q": "ikea.com/us/en/p desk",
+  "y": 4,
+  "split": "dev"
+ },
+ {
+  "q": "adidas.co.id sepatu",
+  "y": 4,
+  "split": "dev"
+ },
+ {
+  "q": "sociolla.com skincare harga",
+  "y": 4,
+  "split": "dev"
+ },
+ {
+  "q": "nike.com/id/t shoes",
+  "y": 4,
+  "split": "test"
+ },
+ {
+  "q": "aliexpress.com/item headphones",
+  "y": 4,
+  "split": "test"
+ },
+ {
+  "q": "carrefour.fr/p produit",
+  "y": 4,
+  "split": "test"
+ },
+ {
+  "q": "samsung.com/us/smartphones buy",
+  "y": 4,
+  "split": "test"
+ },
+ {
+  "q": "detik.com berita jakarta",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "tempo.co berita indonesia",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "antaranews.com berita",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "liputan6.com berita",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "bbc.com/news world",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "theguardian.com/world news",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "cnnindonesia.com berita",
+  "y": 5,
+  "split": "train"
+ },
+ {
+  "q": "weather.gov forecast",
+  "y": 5,
+  "split": "dev"
+ },
+ {
+  "q": "nationalrail.co.uk stations",
+  "y": 5,
+  "split": "dev"
+ },
+ {
+  "q": "tiket.com kereta api",
+  "y": 5,
+  "split": "dev"
+ },
+ {
+  "q": "reuters.com/world news",
+  "y": 5,
+  "split": "test"
+ },
+ {
+  "q": "aljazeera.com/news world",
+  "y": 5,
+  "split": "test"
+ },
+ {
+  "q": "tribunnews.com berita nasional",
+  "y": 5,
+  "split": "test"
+ },
+ {
+  "q": "metoffice.gov.uk/weather forecast",
+  "y": 5,
+  "split": "test"
+ },
+ {
+  "q": "mastodon.online/@ post",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "lemmy.ml/post meme",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "sopuli.xyz/post meme",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "pixelfed.de/p photo",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "knowyourmeme.com/photos meme",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "fosstodon.org/@ post",
+  "y": 3,
+  "split": "dev"
+ },
+ {
+  "q": "lemmy.zip/post meme",
+  "y": 3,
+  "split": "dev"
+ }
+]

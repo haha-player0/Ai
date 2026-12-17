@@ -54,6 +54,9 @@ def check(rows,task):
                 raise ValueError('Label tidak sesuai')
             if row['label_a']==row['label_b']!=row['final']:
                 raise ValueError('Label bertentangan dengan konsensus')
+            valid_actions={'pesan':{'Kirim','Tahan'},'halaman':{'Izinkan','Blokir','Peringatkan'}}
+            if row['expected'] not in valid_actions[task]:
+                raise ValueError('Tindakan rujukan tidak sah')
             if row['mode'] not in d.MODES or any(row[k] not in ('0','1') for k in ('priority','call') if k in row):
                 raise ValueError('Mode atau prioritas tidak sesuai')
             key=(d.clean(row['text'],d.BASE),d.host(row.get('domain','')))
@@ -88,7 +91,27 @@ def clustered_interval(rows,correct,seed=731):
     return np.quantile(draws,[.025,.975]).tolist()
 
 
-def run(task):
+def review(task,result,rows):
+    """Always keep an independent review. No automatic approval of a release."""
+    reasons=[]
+    if len(set(r['participant'] for r in rows))<10:reasons.append('fewer than 10 participant clusters')
+    for name in ['model','action']:
+        m=result[name]
+        if m['accuracy']<.95:reasons.append(name+' accuracy below 95%')
+        if not m['participant_bootstrap95'] or m['participant_bootstrap95'][0]<.95:
+            reasons.append(name+' lower interval insufficient')
+        if any(not r['n'] for r in m['classes'].values()):reasons.append(name+' missing class')
+    if task=='pesan':
+        if result['model']['macro']['f1']<.85:reasons.append('macro F1 below proposal target')
+        if result['model']['classes'][d.U]['recall']<.90:reasons.append('urgent recall below proposal target')
+        if result['urgent_held']:reasons.append('audit held urgent messages')
+    if task=='halaman' and result['productive_blocked']:reasons.append('audit blocked productive pages')
+    if task!='scroll' and {r['mode'] for r in rows}!=set(d.MODES):reasons.append('missing modes')
+    if task=='scroll':reasons.append('trace replay cannot validate device capture')
+    return reasons
+
+
+def run(task,candidate=False):
     path=ROOT/(task+'.csv')
     with path.open(encoding='utf-8-sig') as f: rows=list(csv.DictReader(f))
     check(rows,task)
@@ -102,7 +125,17 @@ def run(task):
     dest=ROOT/(task+'.result.json')
     if dest.exists(): raise FileExistsError('Kohort sudah dinilai. Jangan gunakan untuk tuning.')
     if task=='scroll': result=scroll_eval(rows)
-    else: result=text_eval(task,d.deployed(task),rows)
+    else:
+        bundle=d.deployed(task,d.candidate_specs() if candidate else None)
+        result=text_eval(task,bundle,rows)
+        result['by_mode']={}
+        for mode in d.MODES:
+            indexes=[i for i,r in enumerate(rows) if r['mode']==mode]
+            if indexes:
+                result['by_mode'][mode]=dict(n=len(indexes),**{
+                    k:float(np.mean([result[k]['_hits'][i] for i in indexes])) for k in ('model','action')})
+        result['error_lines']=[i+2 for i in range(len(rows)) if
+            not result['model']['_hits'][i] or not result['action']['_hits'][i]]
     for name in ['model','action']:
         part=result[name]
         part['participant_bootstrap95']=clustered_interval(rows,part.pop('_hits'))
@@ -111,13 +144,16 @@ def run(task):
     result.update(participants=len(sizes),max_rows_per_person=max(sizes.values()),
         groups=len(set(r['group'] for r in rows)),
         dataset_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-        source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [*Path('.').glob('*.py'),Path('public_weights.json')]},
-        status='MANUAL_REVIEW_REQUIRED')
+        source_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [*Path('.').glob('*.py'),Path('public_weights.json'),Path('context_weights.json')]},
+        variant='candidate' if candidate else 'baseline',
+        blockers=review(task,result,rows))
+    result['status']='BLOCKED' if result['blockers'] else 'MANUAL_REVIEW_REQUIRED'
     with dest.open('x',encoding='utf8') as f:json.dump(result,f,indent=2)
     print(dest,result['model']['accuracy'],result['action']['accuracy'])
 
 
 if __name__=='__main__':
     if sys.argv[1:] == ['init']: init()
+    elif len(sys.argv)==3 and sys.argv[1] in ('pesan','halaman') and sys.argv[2]=='--candidate':run(sys.argv[1],True)
     elif len(sys.argv)==2 and sys.argv[1] in SCHEMA: run(sys.argv[1])
     else: raise SystemExit('python field.py init | pesan | halaman | scroll')

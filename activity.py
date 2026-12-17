@@ -34,6 +34,7 @@ class FeedSession:
         self.last_seq=0
         self.location=None
         self.current=None
+        self.cursor=None
 
     def apply(self,data,now):
         short=validate(data)
@@ -46,23 +47,34 @@ class FeedSession:
             seq=data['seq']
             if type(seq)!=int or seq<1 or not isinstance(item,str) or not 0<len(item)<=80:
                 raise ValueError('Input event tidak valid')
+        total=data.get('manual_total')
+        if total is not None and (type(total)!=int or total<0):
+            raise ValueError('Jumlah transisi tidak valid')
         if self.until and now>=self.until:
+            self.cursor=None
             self.until=self.count=0
             self.current="restart"
             self.location=loc
         locked=now<self.until
         if event=='stop' and not locked:
             self.count=0
-            self.current=self.location=None
+            self.current=self.location=self.cursor=None
         if not (short and locked) and event in ('move','auto','open') and seq>self.last_seq:
+            gap=seq-self.last_seq
             self.last_seq=seq
             if event=='move' and short and self.location==loc and self.current is not None and item!=self.current:
-                self.count+=1
+                # Only a second observation can recover missing transitions.
+                # The source counter excludes autoplay, duplicates and gestures.
+                increment=1
+                if self.cursor is not None and total is not None and 1<total-self.cursor<=gap:
+                    increment=total-self.cursor
+                self.count+=increment
                 if self.count>=WARNING_AT+CONTINUED_MOVES:
                     self.until=now+LOCK_SECONDS
                     locked=True
             if not short and not locked:
                 self.count=0
+            self.cursor=total if short else None
             self.current=item
             self.location=loc
         positive=short and self.count>=WARNING_AT
