@@ -1,4 +1,7 @@
 """DeepFocus. Training runs locally unless explicitly executed in a cloud notebook."""
+from signals import enrich, safeguard, immediate_change
+from edge import extra
+from public_model import make_public,representation,decisions,english
 import json
 import re
 import time
@@ -92,10 +95,10 @@ def prepare_sms(source, output):
     y=df['label'].str.strip().str.lower()
     mapping={'0':'','normal':'','1':N,'2':N,'promo':N,'penipuan':N,'promosi':N}
     if not y.isin(mapping).all(): raise ValueError('Periksa label SMS')
-    sheet=pd.DataFrame({'text':df[text].map(lambda s:clean(s,BASE)), 'final':y.map(mapping)})
+    sheet=pd.DataFrame({'text':df[text].map(lambda s:clean(s,BASE)), 'final':y.map(mapping),'seed_label':y.map(mapping)})
     sheet['group']=['sms-'+str(i) for i in sheet.index]
     sheet['register']='sms'
-    sheet.reindex(columns=FIELDS).to_csv(output,index=False,mode='x')
+    sheet.drop_duplicates('text').reindex(columns=FIELDS+['seed_label']).to_csv(output,index=False,mode='x')
 
 def load_data(task,folder=None):
     lex=BASE.copy()
@@ -114,9 +117,25 @@ def load_data(task,folder=None):
         print(task,'Cohen kappa',round(kappa,3))
         if not kappa>=.70: raise ValueError('Selaraskan pedoman dan ulangi anotasi')
         df['final']=df.final.where(df.final.ne('') | df.label_a.ne(df.label_b),df.label_a)
+    if folder:
+        agree=df.label_a.eq(df.label_b)
+        if (agree & df.final.ne(df.label_a)).any():
+            raise ValueError('Periksa konflik final dan konsensus anotator')
     df['source']='responden' if folder else 'demo'
     if task=='pesan' and folder and (folder/'sms.csv').exists():
         sms=pd.read_csv(folder/'sms.csv',dtype=str).fillna('')
+        seed=sms.get('seed_label',pd.Series('',index=sms.index))
+        if not seed.isin(['',N]).all() or not sms.loc[seed.eq(N),'final'].eq(N).all():
+            raise ValueError('Periksa label awal promosi dan penipuan')
+        sms['seeded']=seed.eq(N)
+        normal=sms.loc[~sms.seeded]
+        if len(normal):
+            if not normal[['label_a','label_b']].isin(LABELS[task]).all().all():
+                raise ValueError('Dua anotasi dibutuhkan untuk SMS normal')
+            if (normal.label_a.eq(normal.label_b)&normal.final.ne(normal.label_a)).any():
+                raise ValueError('Label SMS bertentangan dengan konsensus')
+            if len(normal)>1 and not cohen_kappa_score(normal.label_a,normal.label_b)>=.70:
+                raise ValueError('Kappa SMS normal kurang dari 0,70 atau tidak terdefinisi')
         df=pd.concat([df,sms.assign(source='sms')],ignore_index=True)
     if not df.final.isin(LABELS[task]).all() or df.group.str.strip().eq('').any():
         raise ValueError('Lengkapi final dan group, termasuk SMS normal')
@@ -125,7 +144,12 @@ def load_data(task,folder=None):
     df['x']=[(clean(t,lex,names)+' '+h).strip() for t,h in zip(df.text,df.domain)]
     if df.x.eq('').any() or df.groupby('x').final.nunique().max()>1:
         raise ValueError('Teks kosong atau duplikat dengan label berbeda')
+    # Duplicate inputs must not separate related template groups across partitions.
+    if folder and df.groupby('x').group.nunique().max()>1:
+        raise ValueError('Gabungkan grup templat yang memiliki input identik sebelum split')
     df=df.drop_duplicates('x').reset_index(drop=True)
+    df['plain']=df.x
+    df['x']=df.x.map(enrich)
     return df,lex
 
 def partition(df,seed=SEED):
@@ -178,12 +202,17 @@ def report(task,y,pred):
     r=classification_report(y,pred,labels=labels,output_dict=True,zero_division=0)
     m={'accuracy':float(np.mean(np.asarray(y)==pred)),'macro_f1':r['macro avg']['f1-score']}
     if task=='pesan': m.update(recall=r[U]['recall'],precision=r[U]['precision'])
-    return m,{'classes':r,'matrix':confusion_matrix(y,pred,labels=labels).tolist()}
+    order=labels+sorted(set(pred)-set(labels))
+    return m,{'classes':r,'order':order,'matrix':confusion_matrix(y,pred,labels=order).tolist()}
 
-def train(task,folder=None,out=Path('results')):
+def train(task,folder=None,out=Path('results'),*,final_test=False):
+    if final_test and (not folder or (out/(task+'_final.json')).exists()):
+        raise ValueError('Uji final membutuhkan data responden baru dan belum dievaluasi')
     df,lex=load_data(task,folder)
     tr,va,te=partition(df)
     labels=LABELS[task]
+    if any(set(split.final)!=set(labels) for split in (tr,va,te)):
+        raise ValueError('Setiap split harus memuat semua kelas')
     candidates={'Naive Bayes':[MultinomialNB(alpha=a) for a in [.2,1]],
                 'Logistic Regression':[LogisticRegression(C=c,max_iter=1000) for c in [1,5]],
                 'Linear SVM':[LinearSVC(C=c,random_state=SEED) for c in [.3,1]],
@@ -195,6 +224,15 @@ def train(task,folder=None,out=Path('results')):
     for a,b in folds:
         vec=vectorizer()
         blocks.append((vec.fit_transform(tr.x.iloc[a]),tr.final.iloc[a],vec.transform(tr.x.iloc[b]),tr.final.iloc[b]))
+    # Augment the demo fit after grouped cross-validation. Do not mix with field records.
+    fit=tr
+    if folder is None:
+        augmentation=pd.DataFrame([
+            (enrich((clean(text,lex)+' '+domain).strip()),labels[k])
+            for k,text,domain in extra(task)],columns=['x','final'])
+        if augmentation.x.duplicated().any() or set(augmentation.x)&set(df.x):
+            raise ValueError('Duplikat augmentasi')
+        fit=pd.concat([tr,augmentation],ignore_index=True)
     models={}
     cv={}
     from sklearn.metrics import f1_score
@@ -205,7 +243,7 @@ def train(task,folder=None,out=Path('results')):
                            labels=labels,average='macro',zero_division=0) for xa,ya,xb,yb in blocks])))
         best=options[int(np.argmax(values))]
         cv[name]={'options':[str(x) for x in options],'scores':values,'selected':str(best)}
-        models[name]=make_pipeline(vectorizer(),best).fit(tr.x,tr.final)
+        models[name]=make_pipeline(vectorizer(),best).fit(fit.x,fit.final)
     selection=[]
     thresholds={}
     for name,model in models.items():
@@ -218,12 +256,20 @@ def train(task,folder=None,out=Path('results')):
         r,f,t=max(trials)
         thresholds[name]=t
         selection.append((r,f,name))
-    winner=max(selection)[2]
+    # Ties on validation are resolved by grouped training CV, never by test scores.
+    winner=max(selection,key=lambda v:(v[0],v[1],max(cv[v[2]]['scores'])))[2]
     model=models[winner]
+    if folder and not final_test:
+        out.mkdir(parents=True,exist_ok=True)
+        (out/(task+'.json')).write_text(json.dumps(dict(source='responden',cv=cv,
+          validation=selection,thresholds=thresholds,winner=winner,target_real=None,
+          status='FINAL_NOT_EVALUATED'),indent=2),encoding='utf8')
+        return models[winner],thresholds[winner],lex
     predictions={'Mayoritas':DummyClassifier().fit(tr.x.to_numpy()[:,None],tr.final).predict(te.x.to_numpy()[:,None]),
-                 'Aturan':np.array([rule(task,x,str(pr)=='1') for x,pr in zip(te.x,te.priority)])}
+                 'Aturan':np.array([rule(task,x,str(pr)=='1') for x,pr in zip(te.plain,te.priority)])}
     for name,est in models.items():
-        predictions[name]=decide(scores(est,te.x),est.classes_,thresholds[name])
+        bundle=(est,thresholds[name],lex)
+        predictions[name]=np.array([predict(bundle,r.text,r.domain)[0] for r in te.itertuples()])
     rows={}
     details={}
     for name,pred in predictions.items():
@@ -233,7 +279,7 @@ def train(task,folder=None,out=Path('results')):
         by_register[style]=dict(n=len(mask),**report(task,te.final.iloc[mask],predictions[winner][mask])[0])
     result=(model,thresholds[winner],lex)
     elapsed=[]
-    for row in te.head(100).itertuples():
+    for row in te.itertuples():
         start=time.perf_counter()
         predict(result,row.text,row.domain)
         elapsed.append((time.perf_counter()-start)*1000)
@@ -243,26 +289,55 @@ def train(task,folder=None,out=Path('results')):
                 'validation':selection,'winner':winner,'thresholds':thresholds,'test':rows,
                 'details':details,'register':by_register,'p95_ms':float(np.percentile(elapsed,95)),
                 'max_ms':max(elapsed),'delta_rules':m[metric]-rows['Aturan'][metric],
-                'target_real':bool(m[metric]>=.85 and m.get('recall',1)>=.90 and max(elapsed)<=1000) if folder else None}
+                'target_real':None}
     out.mkdir(parents=True,exist_ok=True)
-    (out/(task+'.json')).write_text(json.dumps(evaluation,ensure_ascii=False,indent=2),encoding='utf8')
+    evaluation['proposal_metrics_met']=bool(m[metric]>=.85 and m.get('recall',1)>=.90 and max(elapsed)<=1000)
+    evaluation['n_test']=len(te)
+    evaluation['above_rule']=evaluation['delta_rules']>0
+    evaluation['inference_under_1s']=max(elapsed)<=1000
+    evaluation['split']=[len(tr),len(va),len(te)]
+    dest=out/(task+('_final.json' if final_test else '.json'))
+    with dest.open('x' if final_test else 'w',encoding='utf8') as f:
+        json.dump(evaluation,f,ensure_ascii=False,indent=2)
     print(task,winner,'ambang',result[1],'p95 (ms)',round(evaluation['p95_ms'],2))
     print(pd.DataFrame(rows).T.round(3).to_string())
     print('Baris aktual, kolom prediksi:',labels)
     print(np.array(details[winner]['matrix']))
     return result
 
+def candidate_specs():
+    base=Path(__file__).resolve().parent
+    specs=json.loads((base/'public_weights.json').read_text())
+    specs.update(json.loads((base/'context_weights.json').read_text()))
+    return specs
+
+
+def deployed(task,specs=None):
+    return make_public(task,LABELS[task],specs)
+
+
 def predict(bundle,text,domain=''):
+    if len(bundle)==2:
+        h=host(domain) if bundle[1] is None else ''
+        x=representation(text,h,clean,BASE,enrich)
+        if not x:return 'Tidak dikenal',0.
+        y,score=decisions(bundle,[x],[h],[text],[domain])
+        return bundle[0].labels[y[0]],float(score[0])
     model,t,lex=bundle
     x=(clean(text,lex)+' '+host(domain)).strip()
-    if not x or model[0].transform([x])[:,:-4].nnz==0: return 'Tidak dikenal',0.
+    if not x: return 'Tidak dikenal',0.
+    x=enrich(x)
+    if model[0].transform([x])[:,:-4].nnz==0: return 'Tidak dikenal',0.
     p=scores(model,[x])
     y=decide(p,model.classes_,t)[0]
     return str(y),float(p[0,list(model.classes_).index(y)])
 
-def policy(task,label,score,mode,priority=False,call=False):
+def policy(task,label,score,mode,priority=False,call=False,text='',bundle=None):
     if task=='pesan':
-        return 'Kirim' if priority or call or label==U or score<.55 or mode=='Istirahat' else 'Tahan'
+        minimum=.55
+        if bundle and len(bundle)==2 and english(clean(text,BASE)):
+            minimum=max(minimum,bundle[0].hold_at)
+        return 'Kirim' if priority or call or safeguard(text.lower()) or immediate_change(text.lower()) or label==U or score<minimum or mode=='Istirahat' else 'Tahan'
     if score<.55 or mode=='Istirahat': return 'Izinkan'
     if label in [S,B] or (label==V and mode!='Nonton'): return 'Blokir'
     if label==O or (mode=='Nonton' and label==W): return 'Peringatkan'

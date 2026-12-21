@@ -16,6 +16,7 @@ if not lex.exists():
     data.to_csv(lex,index=False,mode='x')
     print(len(data),'entri kamus')
 raw=folder/'raw_sms.csv'
+if not raw.exists() and (folder/'test_input.csv').exists():raw=folder/'test_input.csv'
 if not raw.exists():
     url='https://www.kaggle.com/api/v1/datasets/download/bobsteward/dataset-sms-spam-indonesia'
     with urlopen(url,timeout=45) as stream, ZipFile(BytesIO(stream.read())) as z:

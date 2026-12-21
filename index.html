@@ -2,46 +2,55 @@
 <title>DeepFocus · Ruang fokus</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:970px;background:#f4f6f2;color:#142e2c;font:16px/1.55 system-ui;padding:22px}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}header b{font-size:23px}small{color:#45605b}section{background:white;border:1px solid #d5e2db;border-radius:19px;padding:22px;margin:16px 0}h2{font-size:19px;margin:0 0 12px}input,select,button,textarea{padding:11px;border:1px solid #a5bbb2;border-radius:9px;background:white;color:inherit;font:inherit;max-width:100%}button{cursor:pointer;background:#006653;color:white;border:0;font-weight:600}button:hover{background:#10443d}button:disabled{opacity:.5}textarea,input[type=text]{display:block;width:100%;margin:8px 0}#main{background:#103b36;color:white}#main select,#main input{color:#142e2c}#main button{background:#c9f599;color:#103b36}#clock{font-size:clamp(42px,8vw,75px);letter-spacing:-2px;font-variant-numeric:tabular-nums}article{padding:12px 0;border-top:1px solid #cedfd7;overflow-wrap:anywhere}article button,article select{font-size:14px;margin:5px}#stats,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#stats b{font-size:26px;display:block}#stats{grid-template-columns:repeat(4,1fr)}#error{color:#932a14}#feed strong{color:#006653}fieldset{border:0;padding:0;margin:0;min-width:0}summary{cursor:pointer;font-weight:bold}button:focus-visible{outline:3px solid orange}@media(max-width:640px){.grid{display:block}#stats{grid-template-columns:1fr 1fr}body{padding:13px}section{padding:16px}}
+#stats>div{border-left:3px solid #47876a;padding:4px 12px}
+#tools{padding:0}#tools section{margin:16px 0 0}
+#tools input[type=text],textarea{font-size:16px}
+#digest summary{display:flex;justify-content:space-between;gap:12px}
+#state{color:#daf9ce}#main label{font-size:14px}#main input[type=number]{width:78px}
+#main .row{gap:14px}#main details{margin-top:16px}
+#main textarea{color:#142e2c}
+#feed:empty:before{content:"Hasil pemeriksaan akan muncul di sini.";color:#45605b}
+#held:empty:before{content:"Belum ada pesan tertahan."}
+#feed article strong{display:block}#feed article select{max-width:95%}
+#tools button{width:100%}
+#stats{margin:22px 0 10px}#tools label{display:block}
+#feed article{padding:16px 0}
+@media(max-width:640px){#main .row label{display:flex;align-items:center;justify-content:space-between;width:100%}}
 </style>
 <header><b>◉ DeepFocus</b><small>{{DATA}} · Lokal</small></header>
-<section id="main"><div class="row"><select id="mode" aria-label="Mode"><option>Belajar</option><option>Riset</option><option>Nonton</option><option>Istirahat</option></select><label><input type="number" min="1" max="180" id="minutes" value="20"> menit</label></div>
+<p>Penjaga fokus mahasiswa · Tentukan mode, lalu uji pesan dan halaman selama sesi.</p>
+<section id="main"><div class="row"><label>Mode <select id="mode" aria-label="Mode"><option>Belajar</option><option>Riset</option><option>Nonton</option><option>Istirahat</option></select></label><label>Durasi <input type="number" min="1" max="180" id="minutes" required value="20"> menit</label>
+<label id="budgetRow">Anggaran jeda <input type="number" min="0" max="180" id="budget" required value="5"> menit</label></div>
+<details><summary>Kontak prioritas</summary><label>Masukkan satu nama samaran per baris. Daftar hanya berlaku di tab ini.
+<textarea rows="2" id="contacts" placeholder="Dosen pembimbing"></textarea></label></details>
 <div id="clock">20:00</div><div class="row"><button id="start">Mulai sesi</button><button id="pause" hidden>Istirahat 5 menit</button><button id="end" hidden>Akhiri sesi</button><span id="state"></span></div></section>
 <p id="error" role="alert"></p>
-<div id="stats"><div><small>Disampaikan</small><b>0</b></div><div><small>Ditahan</small><b>0</b></div><div><small>Fokus terpanjang</small><b>00:00</b></div><div><small>Interupsi / jam (≥1 mnt)</small><b>0</b></div></div>
+<div id="stats"><div><small>Disampaikan</small><b>0</b></div><div><small>Ditahan</small><b>0</b></div><div><small>Fokus terpanjang</small><b>00:00</b></div><div><small>Indeks fragmentasi / jam</small><b>0</b></div></div>
+<small id="explain">Indeks dihitung dari pesan yang disampaikan dan percobaan membuka halaman di luar mode per jam. Tersedia setelah satu menit.</small>
+<fieldset disabled id="tools"><div class="grid"><section><h2>Pesan masuk</h2><input type="text" id="sender" aria-label="Nama samaran pengirim" placeholder="Pengirim (opsional)" autocomplete="off"><textarea rows="3" id="msg" aria-label="Isi pesan" placeholder="Contoh: Tolong telepon sekarang"></textarea><div class="row"><label><input type="checkbox" id="priority"> Prioritas</label><label><input type="checkbox" id="call"> Panggilan</label></div><p><button id="send">Periksa pesan</button></p></section>
+<section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain atau URL tanpa data pribadi" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
+<section><details id="digest"><summary>Ringkasan pesan tertahan <span id="heldCount">0 pesan</span></summary><div id="held"></div></details></section>
+<section><h2>Keputusan sesi</h2><small>Skor relatif model. Simulasi ini tidak mengakses pesan atau memblokir browser. Isi input hilang saat halaman ditutup atau sesi baru dimulai.</small><div id="feed" aria-live="polite"></div></section>
 <section>
 <h2>Anti-doomscrolling</h2>
-<small>Input manual · Bisa digunakan di luar sesi fokus. Aplikasi tidak memantau HP.</small>
-<form id="scrollform">
-<div class="grid">
-<label>Durasi (menit)<br><input id="duration" type="number" min="1" max="120" required value="45"></label>
-<label>Scroll per menit<br><input id="speed" type="number" min="0" max="80" required value="35"></label>
-<label>Menit sejak jeda<br><input id="since" type="number" min="0" max="120" required value="50"></label>
-<label>Jenis aplikasi<br><select id="category"><option value="social">Media sosial</option><option value="video">Video</option><option value="news">Berita</option><option value="messaging">Pesan</option></select></label>
-</div>
-<p><label><input id="unplanned" type="checkbox" checked> Dibuka tanpa rencana</label></p>
-<label>Batas pribadi (menit, opsional) <input type="number" id="limit" min="1" max="120" placeholder="mis. 20"></label>
-<p><button id="evaluate">Cek pola scrolling</button></p>
-</form>
-<p role="status" id="risk"></p>
-<div id="choices" hidden><button id="rest">Jeda 2 menit</button> <button id="skip">Lanjut</button> <button id="dismissNow">Tutup</button></div>
-<p id="countdown" hidden><b id="remaining"></b> <button id="stoprest">Akhiri jeda</button></p>
-<p id="follow" role="status" hidden>Masih scrolling tanpa tujuan? <button id="again">Jeda 2 menit</button> <button id="dismiss">Selesai</button></p>
-<small id="training">Model awal sintetis. Skor ≥50% memicu saran. Batas pribadi selalu diutamakan. Jeda tidak mengubah timer fokus.</small>
-<details><summary>Latih dengan sesi saya (opsional)</summary>
-<p>Gunakan satu profil lokal per orang. Isi data sesi di atas, lalu nilai sendiri sebelum mengecek skor. Catat juga sesi normal. Satu catatan per sesi nyata.</p>
-<label><input type="checkbox" id="consent"> Saya setuju menyimpan 5 input dan label di SQLite lokal.</label>
-<p><button id="normal">Sesuai tujuan</button> <button id="excess">Kebablasan tanpa tujuan</button></p>
-<small>Mulai 60 catatan, 25% terakhir dipakai untuk validasi. Model pribadi hanya aktif jika sampel kedua kelas cukup dan macro-F1 serta recall minimal 70%.</small>
-<p><button id="clearScroll">Hapus semua catatan scrolling</button></p>
-<span role="status" id="saved"></span>
-</details>
+<p>Simulasi lokal · Pilih fitur, lalu geser kartu ke atas atau tekan tombol berikutnya. Hanya perpindahan video pendek yang dihitung.</p>
+<div class="grid"><label>Aplikasi<br><select id="platform"></select></label>
+<label>Fitur aktif<br><select id="activity"></select></label></div>
+<div id="clip" style="margin:16px 0;padding:22px;border-radius:14px;background:#103b36;color:white;touch-action:pan-x">
+<small id="surface" style="color:#d8edda"></small>
+<div style="font-size:28px;font-weight:700" id="card"></div>
+<div id="meter"></div></div>
+<div class="row"><button id="nextClip">Konten berikutnya ↑</button>
+<button id="gesture" style="background:#375963">Geser dalam halaman</button>
+<button id="leave" style="background:#375963">Berhenti</button></div>
+<p role="status" id="decision"></p>
+<small>Peringatan pada perpindahan ke-4. Dua perpindahan lagi memicu pembatasan 2 menit pada feed simulasi. Aplikasi lain di HP tidak dikendalikan.</small>
+<details><summary>Data versi lama</summary><p>Catatan lama tidak dipakai oleh detektor ini.</p>
+<button id="clearScroll">Hapus catatan scrolling lama</button></details>
 </section>
-<fieldset disabled id="tools"><div class="grid"><section><h2>Pesan masuk</h2><textarea rows="3" id="msg" aria-label="Isi pesan" placeholder="Contoh: Tolong telepon sekarang"></textarea><div class="row"><label><input type="checkbox" id="priority"> Prioritas</label><label><input type="checkbox" id="call"> Panggilan</label></div><p><button id="send">Periksa pesan</button></p></section>
-<section><h2>Relevansi halaman</h2><input type="text" id="title" placeholder="Judul halaman" aria-label="Judul"><input type="text" id="domain" placeholder="Domain, misalnya youtube.com" aria-label="Domain"><button id="check">Cek halaman</button></section></div></fieldset>
-<section><details id="digest"><summary>Digest pesan tertahan</summary><div id="held"></div></details></section>
-<section><h2>Keputusan sesi</h2><small>Skor relatif model. Simulasi ini tidak mengakses pesan atau memblokir browser. Isi input hilang saat halaman ditutup atau sesi baru dimulai.</small><div id="feed" aria-live="polite"></div></section>
 <script>
 const $=id=>document.getElementById(id),fmt=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
+$('mode').onchange=()=>{$('budgetRow').hidden=$('mode').value==='Istirahat'}
 let sid='',timer,paused=false
 async function api(op,args={}){
  const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,sid,...args})})
@@ -51,100 +60,98 @@ window.onunhandledrejection=e=>{$('error').textContent=e.reason.message}
 async function refresh(op='status'){
  const r=await api(op);paused=r.pause>0
  $('clock').textContent=fmt(r.left);$('state').textContent=!r.left?'Sesi selesai':paused?'Istirahat · '+fmt(r.pause):r.mode
- $('tools').disabled=!r.left;$('start').hidden=!!r.left;$('end').hidden=!r.left;$('pause').hidden=!r.left||r.mode==='Istirahat'
- $('mode').disabled=$('minutes').disabled=!!r.left;$('pause').textContent=paused?'Kembali fokus':'Istirahat 5 menit'
+ $('tools').disabled=!r.left;$('start').hidden=!!r.left;$('end').hidden=!r.left
+ $('mode').disabled=$('minutes').disabled=$('budget').disabled=!!r.left
+ $('pause').hidden=!r.left||$('mode').value==='Istirahat'
+ $('pause').disabled=!paused && r.budget===0
+ $('pause').textContent=paused?'Kembali fokus':r.budget?'Istirahat · '+fmt(Math.min(r.left,r.budget)):'Jeda habis'
+ $('heldCount').textContent=r.held+' pesan'
+ $('explain').textContent=r.outside+' percobaan di luar mode · Indeks = (pesan disampaikan + percobaan di luar mode) per jam. Dihitung setelah satu menit.'
  document.querySelectorAll('#stats b').forEach((el,i)=>el.textContent=[r.sent,r.held,fmt(r.longest),r.fi][i])
  if(!r.left){clearInterval(timer);$('digest').open=true}
 }
 $('minutes').oninput=()=>{$('clock').textContent=fmt(Number($('minutes').value)*60)}
 $('start').onclick=async()=>{
- sid=(await api('start',{minutes:$('minutes').value,mode:$('mode').value})).sid
+ if(!$('minutes').reportValidity()||!$('budget').reportValidity())return
+ sid=(await api('start',{break_minutes:$('budget').value,minutes:$('minutes').value,mode:$('mode').value})).sid
  $('feed').replaceChildren();$('held').replaceChildren();$('digest').open=false;clearInterval(timer);await refresh();timer=setInterval(()=>refresh(),1000)
 }
 $('end').onclick=()=>refresh('end');$('pause').onclick=()=>refresh(paused?'resume':'break')
 async function analyze(op){
  const box=op==='pesan'?$('msg'):$('title'),text=box.value
- const r=await api(op,{text,domain:$('domain').value,priority:$('priority').checked,call:$('call').checked})
+ const sender=$('sender').value.trim().toLowerCase()
+ const priority=$('priority').checked || !!sender && $('contacts').value.toLowerCase().split(/\r?\n/).map(x=>x.trim()).includes(sender)
+ const r=await api(op,{text,domain:op==='halaman'?$('domain').value.split(/[?#]/)[0]:'',priority,call:$('call').checked})
  const item=document.createElement('article'),title=document.createElement('strong')
- title.textContent=r.action+' · '+r.label+' · '+Math.round(100*r.score)+'%';item.append(title,document.createElement('br'))
+ title.textContent=r.action+' · '+r.label+' · '+Math.round(100*r.score)+'% · '+r.reason;item.append(title)
  if(r.action==='Tahan'){let h=document.createElement('article');h.textContent=text;$('held').append(h)}else item.append(document.createTextNode(text))
  const select=document.createElement('select');select.add(new Option('Salah? Koreksi',''));r.options.forEach(x=>select.add(new Option(x,x)))
- async function fix(value){await api('correct',{id:r.id,value});select.replaceWith(document.createTextNode(' · '+(value==='Override'?'Diizinkan manual':'Koreksi: '+value)));override.remove()}
+ async function fix(value){await api('correct',{id:r.id,value});if(value==='Override')title.textContent='Izinkan sekali · '+r.label;select.replaceWith(document.createTextNode(' · '+(value==='Override'?'Diizinkan manual':'Koreksi: '+value)));override.remove()}
  select.onchange=()=>{if(select.value)fix(select.value)};item.append(select)
  const override=document.createElement('button');override.textContent='Izinkan sekali';override.onclick=()=>fix('Override')
  if(['Blokir','Peringatkan'].includes(r.action))item.append(override)
- $('feed').prepend(item);box.value='';$('priority').checked=$('call').checked=false;await refresh()
+ $('feed').prepend(item);box.value=''
+ if(op==='pesan'){$('sender').value='';$('priority').checked=$('call').checked=false}
+ await refresh()
 }
 $('send').onclick=()=>analyze('pesan');$('check').onclick=()=>analyze('halaman')
-let restTimer
-function finishRest(done){
- clearInterval(restTimer)
- $('countdown').hidden=true
- $('evaluate').disabled=false
- if(done){
-   $('since').value=0
-   $('duration').value=1
-   $('risk').textContent='Jeda selesai. Isi ulang durasi dan kecepatan untuk sesi berikutnya.'
- }else $('risk').textContent='Jeda dihentikan.'
+const catalog={{CATALOG}}
+let sequence=0, manualTotal=0, busy=false, wake, y0=null, stopped=false
+$('platform').replaceChildren(...Object.keys(catalog).map(x=>new Option(x,x)))
+function populate(){
+ $('activity').replaceChildren(...catalog[$('platform').value].map(x=>new Option(x,x)))
 }
-let followTimer, followSeconds=0
-function resetFollow(){
- clearTimeout(followTimer)
- $('follow').hidden=true
+populate()
+async function dispatch(event){
+ if(busy)return
+ busy=true
+ clearTimeout(wake)
+ const platform=$('platform').value, activity=$('activity').value
+ const short=catalog[platform][0]===activity
+ const controls=['nextClip','gesture','leave','platform','activity']
+ controls.forEach(k=>$(k).disabled=true)
+ try{
+  const seq=++sequence
+  if(event==='open'||event==='stop')manualTotal=0
+  if(short&&event==='move')manualTotal++
+  const packet={event,platform,activity,seq,item:String(seq),manual_total:manualTotal}
+  let r
+  try{r=await api('scroll',packet)}
+  catch(error){
+   if(event!=='move'||!(error instanceof TypeError))throw error
+   r=await api('scroll',packet)
+  }
+  sequence=r.seq
+  stopped=event==='stop'
+  const locked=r.action==='Restrict'
+  $('surface').textContent=platform+' · '+activity
+  $('card').textContent=locked?'Jeda '+fmt(r.remaining):stopped?'Sesi selesai':short?'Video '+(r.count+1):activity
+  $('meter').textContent=r.count+' perpindahan video pendek'
+  $('clip').style.background=locked?'#852d24':r.action==='Warn'?'#78400d':'#103b36'
+  $('decision').textContent=r.action+' · '+(locked?'Feed sementara dikunci. Fitur lain tetap tersedia.':r.action==='Warn'?'Doomscrolling terdeteksi. Berhenti dan kembali ke tugas utama.':stopped?'Kembali ke tugas utama.':'Silakan lanjut.')
+  $('nextClip').textContent=stopped?'Buka lagi':short?'Konten berikutnya ↑':'Lanjut di halaman'
+  controls.forEach(k=>$(k).disabled=false)
+  $('nextClip').disabled=locked
+  $('leave').disabled=$('gesture').disabled=locked||stopped
+  if(locked)wake=setTimeout(()=>dispatch('status'),1000)
+ }catch(err){
+  controls.forEach(k=>$(k).disabled=false)
+  throw err
+ }finally{
+  controls.forEach(k=>{if(!['nextClip','gesture','leave'].includes(k))$(k).disabled=false})
+  busy=false
+ }
 }
-function scrollInput(){
- return {duration:$('duration').valueAsNumber,speed:$('speed').valueAsNumber,
-  since_break:$('since').valueAsNumber,unplanned:$('unplanned').checked,app:$('category').value,
-  limit:$('limit').value?$('limit').valueAsNumber:null}
-}
-$('scrollform').oninput=()=>{resetFollow();$('choices').hidden=true;$('risk').textContent='';$('saved').textContent=''}
-$('scrollform').onsubmit=async e=>{
- e.preventDefault()
- resetFollow()
- const r=await api('scroll',scrollInput())
- followSeconds=r.followup
- const t=r.training
- const name=t.status==='personal'?'Model pribadi':'Model sintetis'
- $('training').textContent=t.n+' catatan lokal • '+(t.status==='personal'?'Validasi pribadi aktif':t.status==='validation_low'?'Validasi belum memenuhi syarat':t.status==='need_both_classes'?'Kedua label belum cukup':'Belum cukup data pribadi')+(t.validation_size?' • macro-F1 '+t.macro_f1.toFixed(2)+' • recall '+t.recall.toFixed(2):'')
- $('risk').textContent=name+' · '+(100*r.score).toFixed(1)+'% · '+r.advice
- $('choices').hidden=!r.remind
- $('skip').textContent=followSeconds?'Tanya lagi 30 detik':'Lanjut'
- $('dismissNow').hidden=!followSeconds
-}
-async function saveSession(label){
- if(!$('scrollform').reportValidity())return
- if(!$('consent').checked){$('saved').textContent='Centang persetujuan sebelum menyimpan.';return}
- $('consent').checked=false
- const r=await api('scroll_label',{...scrollInput(),label,consent:true})
- $('saved').textContent=r.n+' sesi tersimpan. Model dievaluasi saat cek berikutnya.'
-}
-$('normal').onclick=()=>saveSession('normal')
-$('excess').onclick=()=>saveSession('doomscrolling')
+$('platform').onchange=()=>{populate();dispatch('open')}
+$('activity').onchange=()=>dispatch('open')
+$('nextClip').onclick=()=>dispatch(stopped?'open':'move')
+$('gesture').onclick=()=>dispatch('gesture')
+$('leave').onclick=()=>dispatch('stop')
+$('clip').onpointerdown=e=>{y0=e.clientY;$('clip').setPointerCapture(e.pointerId)}
+$('clip').onpointerup=e=>{if(y0!==null && y0-e.clientY>55 && !stopped)$('nextClip').click();y0=null}
+$('clip').onpointercancel=()=>{y0=null}
 $('clearScroll').onclick=async()=>{
- if(!confirm('Hapus semua contoh scrolling lokal?'))return
- await api('clear_scroll',{confirm:true})
- resetFollow();$('choices').hidden=true;$('risk').textContent=''
- $('training').textContent='Model sintetis';$('saved').textContent='Semua catatan scrolling dihapus.'
+ if(confirm('Hapus catatan scrolling dari versi lama?')){await api('clear_scroll',{confirm:true});$('clearScroll').textContent='Catatan lama dihapus'}
 }
-$('skip').onclick=()=>{
- $('choices').hidden=true
- $('risk').textContent=followSeconds?'Cek ulang dalam 30 detik. Tidak ada pemantauan otomatis.':'Sesi dilanjutkan.'
- if(followSeconds)followTimer=setTimeout(()=>{$('follow').hidden=false;$('risk').textContent='Waktu cek ulang tiba.'},followSeconds*1000)
-}
-$('again').onclick=()=>$('rest').click()
-$('dismiss').onclick=$('dismissNow').onclick=()=>{resetFollow();$('choices').hidden=true;$('risk').textContent='Pengingat ditutup.'}
-$('rest').onclick=()=>{
- resetFollow()
- $('choices').hidden=true
- $('evaluate').disabled=true
- $('countdown').hidden=false
- const end=Date.now()+120000
- $('remaining').textContent='02:00'
- restTimer=setInterval(()=>{
-   const left=Math.ceil((end-Date.now())/1000)
-   if(left<=0)finishRest(true)
-   else $('remaining').textContent=fmt(left)
- },250)
-}
-$('stoprest').onclick=()=>finishRest(false)
+dispatch('status').then(()=>dispatch('open'))
 </script></html>
