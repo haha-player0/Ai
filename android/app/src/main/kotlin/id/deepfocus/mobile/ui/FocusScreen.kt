@@ -51,6 +51,7 @@ fun FocusScreen(
     snapshot: FocusSnapshot,
     watchReady: Boolean,
     inboxReady: Boolean,
+    sensorDiagnostic: String,
     onStartOrStop: () -> Unit,
     onToggleBreak: () -> Unit,
     onSelectMode: (FocusMode) -> Unit,
@@ -158,9 +159,15 @@ fun FocusScreen(
 
                 if (snapshot.isActive && !snapshot.isOnBreak && watchReady) {
                     Text(
-                        text = "Perpindahan beruntun: ${snapshot.runStreak} / 6 (peringatan ke-4, jeda ke-6)",
+                        text = "Perpindahan beruntun: ${snapshot.runStreak} / 6 · Sensor: $sensorDiagnostic",
                         color = Color(0xFFD6ECE5),
                         fontSize = 13.sp
+                    )
+                } else if (watchReady) {
+                    Text(
+                        text = "Sensor: $sensorDiagnostic",
+                        color = Color(0xFFB5D6CD),
+                        fontSize = 12.sp
                     )
                 }
 

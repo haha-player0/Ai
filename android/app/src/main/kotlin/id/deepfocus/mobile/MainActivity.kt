@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
                         snapshot = snapshot,
                         watchReady = settingsState.watchEnabled && settingsState.watchLive,
                         inboxReady = notifyReady,
+                        sensorDiagnostic = FeedWatchService.lastDiagnostic,
                         onStartOrStop = {
                             if (snapshot.isActive) {
                                 FocusStore.stopSession(this@MainActivity)

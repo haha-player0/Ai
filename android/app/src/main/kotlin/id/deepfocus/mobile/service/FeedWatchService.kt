@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import id.deepfocus.mobile.MainActivity
+import id.deepfocus.mobile.domain.FeedSurfaceRules
 import id.deepfocus.mobile.domain.FocusStore
 import id.deepfocus.mobile.ml.ModelRegistry
 import id.deepfocus.mobile.ml.PageClassifier
@@ -31,11 +32,12 @@ import kotlin.math.min
 
 /**
  * AccessibilityService that monitors:
- * 1. Conservative short-form video transitions on YouTube Shorts, Instagram Reels,
- *    Facebook Reels, TikTok For You, and FeedLab (carrying over streak across direct
- *    short-feed switches; displaying Warn at move 4 and 120s Restrict at move 6).
- * 2. Optional mobile browser page relevance reminders (when browser_watch is enabled)
- *    using the on-device 6-class PageClassifier.
+ * 1. Short-form video transitions on YouTube Shorts, Instagram Reels, Facebook Reels,
+ *    TikTok (Global/Asia/Lite), and FeedLab. Uses multi-signal detection (View IDs,
+ *    selected tab labels, structural short-video action columns, and in-RAM content
+ *    fingerprints) so it remains resilient even when apps obfuscate View IDs or emit
+ *    scrollDeltaY == 0 on ViewPager2/RecyclerView snaps.
+ * 2. Optional mobile browser page relevance reminders (when browser_watch is enabled).
  */
 @Suppress("DEPRECATION")
 class FeedWatchService : AccessibilityService() {
@@ -48,6 +50,7 @@ class FeedWatchService : AccessibilityService() {
 
     private var currentPkg = ""
     private var lastScrollTime = 0L
+    private var lastMoveTime = 0L
     private var warningEnd = 0L
     private var sessionEndMarker = 0L
     private var previousIndex = -1
@@ -59,7 +62,9 @@ class FeedWatchService : AccessibilityService() {
     private var budget = 0
     private var foundFeed = false
     private var excluded = false
+    private var actionSignals = 0
     private var anchor = 0
+    private var anchorSamples = 0
     private var oldAnchor = 0
     private var lastSeen = 0L
 
@@ -67,6 +72,7 @@ class FeedWatchService : AccessibilityService() {
         super.onServiceConnected()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         live = true
+        lastDiagnostic = "Terhubung · menunggu sesi fokus"
         handler.removeCallbacks(pulse)
         handler.post(pulse)
     }
@@ -88,6 +94,7 @@ class FeedWatchService : AccessibilityService() {
 
     override fun onDestroy() {
         live = false
+        lastDiagnostic = "Layanan nonaktif"
         handler.removeCallbacksAndMessages(null)
         clear()
         super.onDestroy()
@@ -95,6 +102,7 @@ class FeedWatchService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         live = false
+        lastDiagnostic = "Layanan terputus"
         handler.removeCallbacksAndMessages(null)
         clear()
         return super.onUnbind(intent)
@@ -108,49 +116,68 @@ class FeedWatchService : AccessibilityService() {
 
     private fun isSupportedFeedApp(pkg: String): Boolean {
         val p = FocusStore.prefs(this)
-        return when (pkg) {
-            "com.google.android.youtube" -> p.getBoolean("youtube", true)
-            "com.instagram.android" -> p.getBoolean("instagram", true)
-            "com.facebook.katana" -> p.getBoolean("facebook", true)
-            "com.zhiliaoapp.musically", "com.ss.android.ugc.trill" -> p.getBoolean("tiktok", true)
+        return when {
+            pkg == "com.google.android.youtube" -> p.getBoolean("youtube", true)
+            pkg == "com.instagram.android" -> p.getBoolean("instagram", true)
+            pkg == "com.facebook.katana" -> p.getBoolean("facebook", true)
+            FeedSurfaceRules.isTikTokPackage(pkg) -> p.getBoolean("tiktok", true)
             else -> isTrustedFeedLab(this, pkg)
         }
     }
 
     private fun isSupportedBrowser(pkg: String): Boolean = pkg in BROWSER_PACKAGES
 
-    private fun sampleAnchor(node: AccessibilityNodeInfo, key: String) {
-        if (anchor != 0 || !ANCHOR_ID_REGEX.matches(key)) return
+    private fun sampleAnchor(node: AccessibilityNodeInfo, key: String, screenHeight: Int) {
+        if (anchorSamples >= 4) return
         val rect = Rect()
         node.getBoundsInScreen(rect)
-        if (rect.centerY() > resources.displayMetrics.heightPixels * 0.92f) return
-        val t = lower(node.text)
-        if (t.isNotEmpty()) anchor = t.hashCode()
+        if (rect.top < screenHeight * 0.10f || rect.bottom > screenHeight * 0.93f) return
+
+        val raw = lower(node.text).ifEmpty { lower(node.contentDescription) }
+        if (raw.isEmpty()) return
+
+        if (FeedSurfaceRules.isAnchorViewId(key)) {
+            anchor = anchor * 31 + raw.hashCode()
+            anchorSamples++
+        } else if (!node.isClickable && FeedSurfaceRules.isUsefulAnchorText(raw)) {
+            anchor = anchor * 31 + raw.hashCode()
+            anchorSamples++
+        }
     }
 
-    private fun scan(node: AccessibilityNodeInfo?, depth: Int) {
-        if (node == null || depth > 15 || --budget < 0 || excluded || node.isPassword) return
+    private fun scan(node: AccessibilityNodeInfo?, depth: Int, parentSelected: Boolean, screenHeight: Int) {
+        if (node == null || depth > 26 || --budget < 0 || excluded || node.isPassword) return
+        val isSel = parentSelected || node.isSelected || node.isChecked
         if (node.isVisibleToUser) {
             val key = lower(node.viewIdResourceName)
-            sampleAnchor(node, key)
-            if (isExcludedPanel(key) && !node.isClickable) {
+            sampleAnchor(node, key, screenHeight)
+
+            if (FeedSurfaceRules.isExcludedPanelId(key) && !node.isClickable) {
                 excluded = true
                 return
             }
-            val selected = node.isSelected || node.isChecked
-            if (selected || node.isHeading) {
-                val desc = lower(node.contentDescription).ifEmpty { lower(node.text) }
-                if (FEED_LABEL_REGEX.matches(desc)) foundFeed = true
-                if (EXCLUDED_LABEL_REGEX.matches(desc)) excluded = true
+
+            val desc = lower(node.contentDescription)
+            val txt = lower(node.text)
+            val combinedLabel = if (desc.isNotEmpty()) desc else txt
+
+            if (isSel || node.isHeading) {
+                if (FeedSurfaceRules.isFeedLabel(combinedLabel)) foundFeed = true
+                if (FeedSurfaceRules.isExcludedLabel(combinedLabel)) excluded = true
             }
-            if (FEED_VIEW_ID_REGEX.matches(key)) foundFeed = true
+            if (FeedSurfaceRules.isFeedViewId(key)) foundFeed = true
+
+            // Structural short-video action column detection (resilient to obfuscated View IDs)
+            if (node.isClickable && (FeedSurfaceRules.isShortVideoAction(desc) || FeedSurfaceRules.isShortVideoAction(txt))) {
+                actionSignals++
+            }
         }
         val childCount = node.childCount
         var j = 0
         while (j < childCount && budget > 0 && !excluded) {
             val child = node.getChild(j)
             if (child != null) {
-                scan(child, depth + 1)
+                scan(child, depth + 1, isSel, screenHeight)
                 child.recycle()
             }
             j++
@@ -163,11 +190,18 @@ class FeedWatchService : AccessibilityService() {
         return try {
             if (pkg != root.packageName?.toString()) return false
             anchor = 0
+            anchorSamples = 0
+            actionSignals = 0
             foundFeed = false
             excluded = false
-            budget = 140
-            scan(root, 0)
-            foundFeed && !excluded
+            budget = 450
+            val screenHeight = resources.displayMetrics.heightPixels
+            scan(root, 0, parentSelected = false, screenHeight = screenHeight)
+
+            // TikTok's default main surface is a short-form feed unless an excluded tab/panel is open.
+            // For YouTube/Instagram/Facebook, accept explicit feed markers OR >= 3 short-video action buttons.
+            val structuralFeed = actionSignals >= 3 || (FeedSurfaceRules.isTikTokPackage(pkg) && !excluded)
+            (foundFeed || structuralFeed) && !excluded
         } finally {
             root.recycle()
         }
@@ -189,7 +223,7 @@ class FeedWatchService : AccessibilityService() {
         val root = rootInActiveWindow ?: return
         try {
             if (pkg != root.packageName?.toString()) return
-            val urlBar = findUrlBarText(root, 0, 120) ?: return
+            val urlBar = findUrlBarText(root, 0, 180) ?: return
             val (host, path) = PageClassifier.parseHostAndPath(urlBar)
             if (host.isEmpty() || host in TextEncoder.MIXED_SOCIAL_HOSTS) return
             val key = "$host$path"
@@ -216,7 +250,7 @@ class FeedWatchService : AccessibilityService() {
     }
 
     private fun findUrlBarText(node: AccessibilityNodeInfo?, depth: Int, maxNodes: Int): String? {
-        if (node == null || depth > 12 || maxNodes <= 0) return null
+        if (node == null || depth > 14 || maxNodes <= 0) return null
         val id = lower(node.viewIdResourceName)
         if (URL_BAR_ID_REGEX.matches(id)) {
             val txt = node.text?.toString()?.trim()
@@ -263,6 +297,7 @@ class FeedWatchService : AccessibilityService() {
 
         if (!isEnabledNow()) {
             if (inFeed || banner != null) clear()
+            lastDiagnostic = "Terhubung · sesi fokus belum aktif"
             return
         }
 
@@ -273,7 +308,6 @@ class FeedWatchService : AccessibilityService() {
                 ) {
                     return
                 }
-                // Use transient exit so switching YouTube Shorts -> Recents -> TikTok carries over streak
                 leaveFeed(hardReset = false)
             }
             return
@@ -291,15 +325,16 @@ class FeedWatchService : AccessibilityService() {
             clear()
             currentPkg = pkg
         }
-        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && now - lastSeen < 300L) return
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && now - lastSeen < 220L) return
         lastSeen = now
 
+        val appName = FeedSurfaceRules.appDisplayName(pkg)
         if (!isFeedSurface(pkg)) {
+            lastDiagnostic = "$appName · bukan feed video pendek"
             if (excluded ||
                 type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
                 type == AccessibilityEvent.TYPE_VIEW_SCROLLED
             ) {
-                // Entering Marketplace / Profile / Comments / non-feed view genuinely ends the streak
                 leaveFeed(hardReset = excluded)
             } else if (inFeed && banner != null) {
                 hide()
@@ -308,11 +343,26 @@ class FeedWatchService : AccessibilityService() {
         }
 
         inFeed = true
+        lastDiagnostic = "$appName · feed aktif (${FocusStore.count(this, "run")}/6)"
         if (p.getLong("lock", 0L) > now) {
             showOverlay(block = true)
             return
         }
         if (locked) hide()
+
+        // Content changed shortly after a vertical scroll -> catch obfuscated pagers whose caption updates post-scroll
+        if (type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            val recentlyScrolled = lastScrollTime > 0L && (now - lastScrollTime) <= 1200L
+            val anchorChanged = oldAnchor != 0 && anchor != 0 && oldAnchor != anchor
+            if (recentlyScrolled && anchorChanged && (now - lastMoveTime) >= MOVE_DEBOUNCE_MS) {
+                oldAnchor = anchor
+                lastScrollTime = 0L
+                registerMove(pkg, now, p)
+            } else if (oldAnchor == 0 && anchor != 0) {
+                oldAnchor = anchor
+            }
+            return
+        }
 
         if (type != AccessibilityEvent.TYPE_VIEW_SCROLLED) {
             if (anchor != 0 && (oldAnchor == 0 || now - lastScrollTime > 1400L)) {
@@ -321,50 +371,83 @@ class FeedWatchService : AccessibilityService() {
             return
         }
 
-        val src = event.source ?: return
+        val src = event.source
         val rect = Rect()
-        val badSource: Boolean
-        try {
-            src.getBoundsInScreen(rect)
-            badSource = isExcludedPanel(lower(src.viewIdResourceName)) ||
-                src.isEditable ||
-                !src.isVisibleToUser
-        } finally {
-            src.recycle()
-        }
-
         val dm = resources.displayMetrics
-        if (badSource || rect.height() < dm.heightPixels * 0.52f || rect.width() < dm.widthPixels * 0.62f) {
-            return
+        if (src != null) {
+            val badSource: Boolean
+            try {
+                src.getBoundsInScreen(rect)
+                badSource = FeedSurfaceRules.isExcludedPanelId(lower(src.viewIdResourceName)) ||
+                    src.isEditable ||
+                    !src.isVisibleToUser
+            } finally {
+                src.recycle()
+            }
+            if (badSource) return
+            // Allow full-screen or major vertical container (height >= 40%, width >= 50%)
+            if (rect.height() > 0 && (rect.height() < dm.heightPixels * 0.40f || rect.width() < dm.widthPixels * 0.50f)) {
+                return
+            }
+        } else {
+            rect.set(0, 0, dm.widthPixels, dm.heightPixels)
         }
 
         val dy = event.scrollDeltaY
-        val index = event.fromIndex
-        if (dy == 0 || dy == Int.MIN_VALUE || abs(event.scrollDeltaX.toLong()) > abs(dy.toLong())) {
+        val dx = event.scrollDeltaX
+        val hasValidDelta = dy != 0 && dy != Int.MIN_VALUE
+        if (hasValidDelta && abs(dx.toLong()) > abs(dy.toLong())) {
+            // Horizontal swipe (e.g. switching tabs or swiping carousel) -> ignore
             return
         }
+
         if (now - lastScrollTime > 1400L) travel = 0
         lastScrollTime = now
-        travel += max(-rect.height(), min(dy, rect.height()))
+        val containerHeight = max(rect.height(), dm.heightPixels / 2)
+        if (hasValidDelta) {
+            travel += max(-containerHeight, min(dy, containerHeight))
+        }
 
-        val indexed = index >= 0 && index == event.toIndex && event.itemCount > 1
-        if (indexed && previousIndex == index) {
-            travel = 0
+        val index = event.fromIndex
+        val indexed = index >= 0 && event.itemCount > 1
+        val indexChanged = indexed && previousIndex >= 0 && index != previousIndex
+        if (indexed && previousIndex < 0) {
+            // First scroll event on a pager: if index > 0 already, that's a real move from item 0 -> 1
+            previousIndex = index
+            if (index > 0 && (now - lastMoveTime) >= MOVE_DEBOUNCE_MS) {
+                oldAnchor = anchor
+                travel = 0
+                registerMove(pkg, now, p)
+            }
             return
         }
-        val anchorChanged = oldAnchor != 0 && anchor != 0 && oldAnchor != anchor
-        if (oldAnchor == 0) oldAnchor = anchor
 
-        if ((!indexed && !anchorChanged) || abs(travel) < rect.height() * 0.45f) {
-            if (indexed && previousIndex < 0) previousIndex = index
+        val anchorChanged = oldAnchor != 0 && anchor != 0 && oldAnchor != anchor
+        if (oldAnchor == 0 && anchor != 0) oldAnchor = anchor
+
+        val enoughTravel = hasValidDelta && abs(travel) >= containerHeight * 0.25f
+        val shouldCount = when {
+            indexChanged -> true
+            anchorChanged && (enoughTravel || !hasValidDelta) -> true
+            enoughTravel && !indexed -> true
+            else -> false
+        }
+
+        if (!shouldCount || (now - lastMoveTime) < MOVE_DEBOUNCE_MS) {
             return
         }
 
         oldAnchor = anchor
-        previousIndex = index
+        if (indexed) previousIndex = index
         travel = 0
+        registerMove(pkg, now, p)
+    }
 
+    private fun registerMove(pkg: String, now: Long, p: android.content.SharedPreferences) {
+        lastMoveTime = now
         val count = FocusStore.recordShortFeedMove(this, pkg)
+        val appName = FeedSurfaceRules.appDisplayName(pkg)
+        lastDiagnostic = "$appName · feed aktif ($count/6)"
         if (count == FocusStore.WARN_THRESHOLD) {
             warningEnd = now + 12_000L
             showOverlay(block = false)
@@ -541,7 +624,12 @@ class FeedWatchService : AccessibilityService() {
         var live: Boolean = false
             private set
 
+        @Volatile
+        var lastDiagnostic: String = "Menunggu izin aksesibilitas"
+            private set
+
         const val FEEDLAB_PKG = "id.deepfocus.feedlab"
+        private const val MOVE_DEBOUNCE_MS = 650L
 
         private val BROWSER_PACKAGES = setOf(
             "com.android.chrome",
@@ -555,23 +643,7 @@ class FeedWatchService : AccessibilityService() {
             """.*:id/(url_bar|location_bar_edit_text|mozac_browser_toolbar_url_view)$"""
         )
 
-        private val PANEL_REGEX = Regex(
-            """.*(comments?|komentar|live_chat|checkout|marketplace|shopping_cart|profile_grid|search_results|bottom_sheet|inbox_list).*"""
-        )
-        private val ANCHOR_ID_REGEX = Regex(
-            """.*:id/(reel_channel_name|reel_title|clips_caption|video_caption|author_name|desc|video_desc)$"""
-        )
-        private val FEED_LABEL_REGEX = Regex("""(shorts|reels|for you|untuk anda|untukmu)(,.*)?""")
-        private val EXCLUDED_LABEL_REGEX = Regex(
-            """(shop|toko|profile|profil|marketplace|komentar|comments|following|mengikuti)(,.*)?"""
-        )
-        private val FEED_VIEW_ID_REGEX = Regex(
-            """.*:id/(reel_watch_player|reel_player_page_container|reel_watch_sequence|shorts_player|clips_viewer_view_pager|clips_viewer_root|reels_viewer|reels_view_pager|for_you_feed).*"""
-        )
-
         private fun lower(cs: CharSequence?): String = cs?.toString()?.lowercase(Locale.ROOT) ?: ""
-
-        private fun isExcludedPanel(s: String): Boolean = PANEL_REGEX.matches(s)
 
         fun isTrustedFeedLab(context: Context, pkg: String): Boolean {
             if (pkg != FEEDLAB_PKG) return false
