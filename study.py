@@ -20,8 +20,8 @@ def plan(n):
     pd.DataFrame(rows,columns=['id','period','condition']).reindex(
         columns=['id','period','condition','consent']+measures+items).to_csv(path,index=False,mode='x')
 
-def analyse():
-    data=pd.read_csv(path)
+def analyse(data=None):
+    if data is None:data=pd.read_csv(path)
     if not data.consent.eq(1).all(): raise ValueError('Periksa persetujuan')
     if not 10<=data.id.nunique()<=20 or len(data)!=2*data.id.nunique(): raise ValueError('Periksa pasangan')
     if set(data.condition)!={'control','deepfocus'} or set(data.period)!={1,2}:

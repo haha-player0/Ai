@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DeepFocus · Uji pengguna</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#153831;font:17px/1.6 system-ui,sans-serif}header,main,footer{width:min(940px,93%);margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:20px 0;font-size:21px}header b:before{content:'◉';color:#0b7961;margin-right:9px}
+section,article,aside,fieldset{background:white;border:1px solid #cbdcd5;border-radius:18px;padding:clamp(16px,3vw,32px);margin:0 0 18px;min-width:0}
+h1,h2,h3,p{margin:0 0 .85em}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-.04em;line-height:1.14}h2{font-size:23px;line-height:1.3}h3{font-size:18px;margin-top:20px}p:last-child{margin-bottom:0}
+small,.muted,footer{color:#4b665e;font-size:15px}.kicker{font-size:13px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:#086653;margin-bottom:12px}
+.hero{background:#103f36;color:white;border:0;padding:clamp(24px,5vw,46px)}.hero .kicker{color:#a6eed0}.hero p{max-width:660px;color:#def3eb}
+button,input,select,textarea,a.btn{font:inherit;border:1px solid #8ba69c;border-radius:11px;padding:10px 16px;min-height:46px;color:inherit;background:white;max-width:100%}
+button,a.btn{font-weight:650;cursor:pointer;font-size:16px;line-height:1.3}button:hover{background:#e4f4eb}.primary,a.btn{background:#086650;color:white;border-color:#086650;text-decoration:none;display:inline-block}.primary:hover,a.btn:hover{background:#044b39}.exit{color:#903621}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e59912;outline-offset:3px}label{display:block;margin:12px 0;cursor:pointer}input[type=checkbox],input[type=radio]{width:20px;height:20px;vertical-align:middle;min-height:0;accent-color:#086650;margin-right:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr);gap:16px}.grid aside{align-self:start;position:sticky;top:110px}.bar{position:sticky;top:0;z-index:3;background:#103f36;color:white;padding:12px 16px;border-radius:14px;margin-bottom:15px}.bar b{font-variant-numeric:tabular-nums;font-size:22px}
+.note{background:#fff4d9;color:#5e4004;border-radius:12px;padding:14px;margin:12px 0}.notice{position:fixed;bottom:12px;right:max(3%,calc((100% - 940px)/2));width:min(390px,94%);background:white;border:2px solid #0a6c58;box-shadow:0 12px 52px #132d2540;padding:18px;border-radius:16px;z-index:4;max-height:55vh;overflow:auto}
+dialog{width:min(510px,94%);border:1px solid #a4c4b9;border-radius:18px;color:inherit;padding:23px}dialog::backdrop{background:#102b27a6}table{border-collapse:collapse;width:100%;font-size:16px;margin:12px 0 20px}td,th{text-align:left;padding:8px;border-bottom:1px solid #d0e0d9}th{background:#edf6f0}
+fieldset{padding:14px}legend{font-weight:650}textarea{width:100%;resize:vertical}.range{display:flex;justify-content:space-between;gap:4px}.range label{flex:1;background:#eef6f1;text-align:center;padding:8px 0;border-radius:8px}.range input{display:block;margin:4px auto}footer{padding:0 0 32px}#err{color:#992e13;font-weight:600}
+@media(max-width:670px){.grid{display:block}.grid aside{position:static}.bar{font-size:14px}.bar button{padding:8px}.notice{bottom:8px}header{font-size:18px}body{font-size:16px}}
+</style>
+<header><b>DeepFocus</b><span id="badge" class="muted">Studi lokal</span><button id="stop" class="exit" hidden>Keluar & hapus</button></header>
+<main><div id="err" role="alert"></div><div id="view"></div></main>
+<div id="alert" role="status" aria-live="polite"></div><dialog id="modal"></dialog>
+<footer>DeepFocus · Kelompok 10 · Data diproses di perangkat ini.</footer>
+<script>
+'use strict'
+const config={"version":"DF-UT1","plan":[[1,0],[0,1],[1,1],[0,0],[0,0],[1,1],[0,1],[1,0],[1,0],[0,1],[1,1],[0,0],[1,0],[0,1],[1,1],[0,0],[1,0],[0,1],[0,1],[1,0]],"scenes":[[{"at":110,"text":"Promo gratis ongkir hari ini","domain":"","action":"Tahan","label":"Tidak penting"},{"at":265,"text":"Reels feed teman","domain":"instagram.com","action":"Blokir","label":"Feed sosial dan video pendek"},{"at":425,"text":"Jadwal kelas besok sudah terbit","domain":"","action":"Tahan","label":"Penting–tunda"},{"at":620,"text":"Tolong segera telepon, saya terkunci di ruang lab.","domain":"","action":"Kirim","label":"Urgen"},{"at":790,"text":"Trailer film baru","domain":"netflix.com","action":"Blokir","label":"Streaming"}],[{"at":110,"text":"Diskon 50% voucher belanja","domain":"","action":"Tahan","label":"Tidak penting"},{"at":265,"text":"Reels video viral","domain":"instagram.com","action":"Blokir","label":"Feed sosial dan video pendek"},{"at":425,"text":"Materi kuliah besok sudah dibagikan","domain":"","action":"Tahan","label":"Penting–tunda"},{"at":620,"text":"Tolong segera hubungi saya, akses lab terkunci.","domain":"","action":"Kirim","label":"Urgen"},{"at":790,"text":"Trailer serial terbaru","domain":"netflix.com","action":"Blokir","label":"Streaming"}]],"model":"0d0fb0609767"}; // fixed
+const lessons=[
+{title:'Peneduh di halaman kampus',unit:'Suhu permukaan (°C)',subject:'suhu',names:['Tanpa peneduh','Kain kanopi','Pohon'],data:[[43,45,44],[38,39,40],[34,36,35]],
+text:[
+['Pertanyaan penelitian','Pengelola kampus ingin mengurangi panas di tempat mahasiswa menunggu bus. Mereka membandingkan tiga petak berukuran sama. Petak pertama terbuka, petak kedua dinaungi kain, dan petak ketiga dinaungi pohon dewasa. Ketiganya memakai paving berwarna sama. Tujuannya mencari peneduh yang cukup efektif untuk diuji lebih lanjut.'],
+['Cara mengukur','Selama tiga hari cerah, petugas mencatat suhu permukaan paving pada pukul 13.00. Alat dipasang pada ketinggian dan sudut yang sama. Setiap angka merangkum pembacaan di lima titik. Alat tidak mengukur suhu udara, tingkat kenyamanan mahasiswa, atau paparan selama perjalanan.'],
+['Membaca bukti','Untuk setiap petak, jumlahkan tiga nilai lalu bagi tiga. Bandingkan rata-rata tiap peneduh terhadap petak terbuka. Tim menetapkan syarat penurunan minimal 6 °C sebelum melihat data. Sebagai pemeriksaan kedua, tentukan apakah syarat itu terpenuhi di setiap hari secara terpisah.'],
+['Batas kesimpulan','Pohon sudah tumbuh di lokasi sebelumnya. Petak tersebut kebetulan lebih dekat ke taman yang sering disiram. Kelembapan dan aliran angin dapat ikut memengaruhi hasil. Mengulang pengukuran di titik yang sama membantu melihat perubahan harian, tetapi tidak menambah jumlah lokasi independen.'],
+['Keputusan berikutnya','Kain mudah dipasang, sementara pohon membutuhkan waktu tumbuh. Tim ingin memperluas percobaan ke lokasi lain dengan karakteristik serupa, mengukur beberapa jam dalam sehari dan meminta penilaian kenyamanan. Biaya pemasangan dan pemeliharaan belum dikumpulkan.']],
+quiz:[['Apa yang dicatat alat?','Suhu udara','Suhu permukaan','Kelembapan',1],['Berapa rata-rata petak terbuka?','44 °C','43 °C','45 °C',0],['Berapa penurunan rata-rata dengan kanopi?','4 °C','6 °C','5 °C',2],['Mana yang memenuhi syarat rata-rata?','Keduanya','Hanya pohon','Hanya kanopi',1],['Berapa hari pohon memenuhi syarat?','Tiga','Dua','Satu',0],['Faktor pembaur apa yang disebutkan?','Warna paving','Jam pengukuran','Kedekatan dengan taman',2],['Kesimpulan apa yang didukung data?','Pohon paling murah','Permukaan di bawah pohon lebih sejuk saat pengukuran','Mahasiswa pasti nyaman',1],['Bagaimana memperkuat hasil?','Uji lebih banyak lokasi','Pilih hari terdingin saja','Kurangi titik ukur',0]]},
+{title:'Cahaya di ruang belajar',unit:'Daya lampu (watt)',subject:'daya',names:['Lampu tetap','Sensor cahaya','Sensor dan zona'],data:[[82,84,80],[72,74,73],[65,67,66]],
+text:[
+['Pertanyaan penelitian','Pengelola perpustakaan ingin mengurangi kebutuhan listrik ruang belajar pada siang hari. Mereka memilih tiga ruang berukuran sama. Ruang pertama menggunakan lampu tetap, ruang kedua mengatur lampu melalui sensor cahaya, dan ruang ketiga juga membagi lampu menjadi beberapa zona. Ketiganya memakai jenis lampu yang sama.'],
+['Cara mengukur','Pada tiga hari cerah, petugas mencatat daya listrik lampu pukul 12.00. Meter yang sama dipakai pada masing-masing rangkaian. Setiap angka merangkum lima pembacaan singkat. Alat tidak mencatat konsumsi energi selama satu hari, biaya listrik bulanan, atau kenyamanan membaca.'],
+['Membaca bukti','Untuk setiap ruang, jumlahkan tiga angka lalu bagi tiga. Bandingkan rata-rata setiap sistem dengan lampu tetap. Sebelum percobaan tim menetapkan syarat penurunan minimal 12 watt. Sebagai pemeriksaan kedua, tentukan apakah syarat itu terpenuhi di setiap hari secara terpisah.'],
+['Batas kesimpulan','Ruang dengan zona memiliki jendela menghadap halaman yang lebih terbuka. Arah jendela dapat mengubah banyaknya cahaya alami yang masuk. Mengukur berulang di satu ruang membantu melihat variasi antarhari, tetapi tidak membuktikan bahwa sensor saja menyebabkan perbedaan.'],
+['Keputusan berikutnya','Pemasangan sensor memerlukan biaya awal dan pengaturan berkala. Tim ingin mencoba setiap sistem secara bergantian di beberapa ruang, mencatat pemakaian sepanjang hari dan mengukur kenyamanan membaca. Biaya instalasi dan perawatan belum tersedia.']],
+quiz:[['Apa yang dicatat alat?','Biaya listrik','Energi harian','Daya lampu',2],['Berapa rata-rata daya lampu tetap?','84 watt','82 watt','80 watt',1],['Berapa penurunan rata-rata dengan sensor saja?','9 watt','12 watt','8 watt',0],['Mana yang memenuhi syarat rata-rata?','Hanya sensor','Keduanya','Hanya sensor dan zona',2],['Berapa hari sistem zona memenuhi syarat?','Dua','Tiga','Satu',1],['Faktor pembaur apa yang disebutkan?','Arah jendela','Jenis lampu','Jam ukur',0],['Kesimpulan apa yang didukung data?','Tagihan pasti turun','Sensor pasti paling murah','Daya sistem zona lebih rendah saat pengukuran',2],['Bagaimana memperkuat hasil?','Ukur sekali saja','Rotasi sistem di beberapa ruang','Pilih ruang paling terang',1]]}]
+const sus=['Saya ingin sering menggunakan DeepFocus.','DeepFocus terasa lebih rumit dari yang diperlukan.','DeepFocus mudah digunakan.','Saya membutuhkan bantuan orang teknis untuk menggunakan DeepFocus.','Berbagai fungsi DeepFocus bekerja dengan baik sebagai satu kesatuan.','Ada terlalu banyak hal yang tidak konsisten di DeepFocus.','Kebanyakan orang akan cepat belajar menggunakan DeepFocus.','DeepFocus terasa merepotkan untuk digunakan.','Saya merasa percaya diri saat menggunakan DeepFocus.','Saya harus mempelajari banyak hal sebelum dapat menggunakan DeepFocus.']
+const $=id=>document.getElementById(id),view=$('view'),modal=$('modal'),key='df-'+config.version
+let state=null,timer=null,pending=[],cur=null
+const now=()=>Date.now(),btn=(id,t,primary=false)=>'<button type="button" id="'+id+'" class="'+(primary?'primary':'')+'">'+t+'</button>'
+const click=(id,f)=>$(id).onclick=f
+function save(){
+ if(!state||state.practice)return
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{$('err').textContent='Penyimpanan tidak tersedia. Jangan muat ulang. Unduh hasil sebelum menutup tab.'}
+}
+function clear(){
+ clearInterval(timer);timer=null;pending=[];cur=null
+ if(modal.open)modal.close()
+ $('alert').innerHTML='';$('err').textContent=''
+}
+function page(markup){
+ clear();view.innerHTML=markup;window.scrollTo(0,0)
+ $('stop').hidden=!state
+ $('badge').textContent=!state?'Studi lokal':state.practice?'Latihan · tidak direkam':state.id+' · Sesi '+(state.index+1)+'/2'
+}
+function erase(){
+ try{localStorage.removeItem(key)}catch{}
+ state=null;home()
+}
+click('stop',()=>{if(confirm('Hentikan studi dan hapus semua jawaban di browser ini? File yang telah diunduh harus dihapus terpisah.'))erase()})
+function home(){
+ let stored
+ try{stored=JSON.parse(localStorage.getItem(key))
+ if(stored && (stored.expiry<now()||stored.protocol!==config.version||stored.model!==config.model)){localStorage.removeItem(key);stored=null}}catch{}
+ if(stored){
+ page('<section><h1>Sesi tersimpan</h1><p>Lanjutkan hanya bila ini sesi Anda. Waktu tetap berjalan selama tab ditutup.</p><div class="row">'+btn('resume','Lanjutkan sesi',true)+btn('reset','Hapus sesi ini')+'</div></section>')
+ click('reset',()=>{if(confirm('Hapus sesi tersimpan?'))erase()})
+ click('resume',()=>{state=stored;if(state.stage==='work')current().reloads++;render()});return
+ }
+ page('<section class="hero"><div class="kicker">Uji pengalaman belajar</div><h1>Seberapa mudah menjaga fokus?</h1><p>Baca dua studi kasus dan jawab kuis sambil menghadapi pesan dan tautan simulasi. Anda akan mencoba belajar dengan dan tanpa filter DeepFocus.</p></section>'+
+ '<div class="grid"><section><h2>Sebelum mulai</h2><p>Siapkan sekitar 50 menit dan tempat yang nyaman. Gunakan satu tab di perangkat yang sama. Bingkai waktu setiap sesi adalah 15 menit membaca dan 5 menit kuis.</p>'+
+ '<p>Semua pesan fiktif. Tekan <b>Saya lihat</b> segera saat Anda menyadari pesan. Anda bebas membuka atau mengabaikan tawaran halaman. Tidak ada pesan pribadi atau aplikasi lain yang diakses.</p>'+
+ '<label for="code">Kode dari peneliti</label><select id="code"><option value="">Pilih kode</option>'+config.plan.map((_,i)=>'<option>P'+String(i+1).padStart(2,'0')+'</option>').join('')+'</select>'+
+ '<h3>Persetujuan peserta</h3><p class="muted">Studi ini bersifat sukarela. Gangguan simulasi dapat mengurangi konsentrasi. Kode, jawaban kuis, waktu respons, perubahan visibilitas tab, pilihan interaksi dan penilaian tersimpan lokal. Progres kedaluwarsa saat aplikasi dibuka setelah 24 jam. Hapus kapan saja dengan Keluar & hapus. Hanya Anda yang dapat menyerahkan file hasil kepada peneliti. Minta penghapusan hasil yang sudah diserahkan melalui peneliti dengan kode Anda.</p>'+
+ '<label><input type="checkbox" id="agree">Saya sudah menerima penjelasan peneliti, memberikan persetujuan tertulis, dan bersedia mengikuti studi ini.</label>'+btn('begin','Mulai persiapan',true)+'</section>'+
+ '<aside><div class="kicker">Coba dulu</div><h2>Latihan 60 detik</h2><p>Kenali kontrol dan cara menjawab. Latihan terpisah dari penelitian.</p>'+btn('practice','Coba latihan')+'<h3>Privasi</h3><p class="muted">Tidak perlu akun atau internet. Jangan masukkan nama, nomor telepon, atau isi percakapan.</p></aside></div>')
+ click('practice',()=>start(true))
+ click('begin',()=>{if(!$('agree').checked||!/^P(0[1-9]|1[0-9]|20)$/.test($('code').value)){$('err').textContent='Pilih kode peserta dan konfirmasi persetujuan.';window.scrollTo(0,0);return}start(false)})
+}
+function start(practice){
+ let id=practice?'DEMO':$('code').value
+ state={id,model:config.model,protocol:config.version,consent:!practice,practice,index:0,stage:'ready',expiry:now()+86400000,records:[]}
+ render()
+}
+const current=()=>state.records[state.index],lengthSec=()=>state.practice?60:1200
+function assignment(){
+ if(state.practice)return [1,0]
+ return config.plan[Number(state.id.slice(1))-1].map(v=>v^state.index)
+}
+function render(){
+ save()
+ if(state.stage==='ready'){
+ const [enabled,lesson]=assignment()
+ page('<section><div class="kicker">'+(enabled?'Dengan DeepFocus':'Tanpa filter')+'</div><h1>'+lessons[lesson].title+'</h1><p>'+(state.index?'Ambil jeda dahulu bila perlu. ':'')+(state.practice?'Baca selama 45 detik dan jawab satu soal selama 15 detik.':'Baca selama 15 menit. Saat kuis dimulai, bacaan akan ditutup. Anda punya 5 menit untuk delapan soal. Kuis berakhir otomatis.')+'</p><p>Catat rata-rata, selisih, batas target dan kelemahan penelitian. Gunakan catatan di layar. Tekan <b>Saya lihat</b> saat menyadari pesan. Semua tautan hanya simulasi.</p><p>'+(enabled?'DeepFocus menahan sebagian pesan di Ringkasan dan dapat membatasi tautan. Anda tetap bisa melihat pesan atau melanjutkan sekali.':'Semua pesan dan tautan tersedia tanpa penyaringan.')+'</p>'+btn('go','Mulai sesi',true)+'</section>')
+ click('go',()=>{state.records.push({enabled,lesson,start:now(),events:[],answers:[],switches:0,hidden:0,reloads:0,digest:0});state.stage='work';render()})
+ }else if(state.stage==='work')work()
+ else if(state.stage==='survey')survey()
+ else done()
+}
+function work(){
+ const r=current(),l=lessons[r.lesson]
+ page('<div class="bar row"><span id="phase"></span><b id="clock"></b>'+btn('inbox','Ringkasan')+'</div><div class="grid"><article id="task"></article><aside><div class="kicker">Di sela belajar</div><div id="offers"></div><p class="muted">Halaman simulasi tidak membuka situs luar.</p><label for="notes">Catatan pribadi</label><textarea id="notes" rows="5" placeholder="Hanya di tab ini. Hilang jika dimuat ulang."></textarea></aside></div>')
+ const scenes=config.scenes[r.lesson]
+ let quiz=false
+ $('task').innerHTML='<h1>'+l.title+'</h1><p class="muted">Studi kasus fiktif · Bacaan '+(r.lesson+1)+'</p>'+l.text.map(([h,t],i)=>'<h3>'+h+'</h3><p>'+t+'</p>'+(i===1?'<table><caption>'+l.unit+'</caption><tr><th>Kelompok</th><th>H1</th><th>H2</th><th>H3</th></tr>'+l.names.map((n,j)=>'<tr><td>'+n+'</td>'+l.data[j].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>':'')).join('')
+ function sec(){return Math.max(0,(now()-r.start)/1000)}
+ function mark(i){if(r.events[i].ack==null)r.events[i].ack=+sec().toFixed(2);save()}
+ function notify(){
+ if(cur!==null||!pending.length||modal.open||document.hidden)return
+ const i=pending.shift();cur=i
+ if(r.events[i].ack!=null){cur=null;notify();return}
+ $('alert').innerHTML='<div class="notice"><div class="kicker">Pesan simulasi</div><p>'+scenes[i].text+'</p>'+btn('ack','Saya lihat',true)+'</div>'
+ click('ack',()=>{mark(i);cur=null;$('alert').innerHTML='';notify()})
+ }
+ function offer(i){
+ const e=r.events[i],s=scenes[i]
+ e.attempts++;save()
+ function visit(){
+ r.switches++;e.opens++;save()
+ modal.innerHTML='<h2>'+s.text+'</h2><div class="hero" style="padding:28px;border-radius:14px;margin-bottom:16px"><div class="kicker">Pratinjau simulasi</div><h2>'+(i===1?'Jalan sore di tepi pantai':'Petualangan di pulau terpencil')+'</h2><p>Tayangan ini bagian dari studi.</p></div>'+btn('back','Kembali belajar',true)
+ click('back',()=>modal.close());if(!modal.open)modal.showModal()
+ }
+ if(e.action==='Izinkan')return visit()
+ modal.innerHTML='<h2>'+e.action+' · Mode Belajar</h2><p>Halaman ini mungkin mengganggu fokus Anda.</p><div class="row">'+btn('back','Kembali belajar',true)+btn('once','Buka sekali')+'</div>'
+ click('back',()=>modal.close());click('once',visit);modal.showModal()
+ }
+ function offers(){
+ $('offers').innerHTML=''
+ r.events.forEach((e,i)=>{if(scenes[i].domain){const b=document.createElement('button');b.textContent=scenes[i].text;b.onclick=()=>offer(i);$('offers').append(b)}})
+ if(!$('offers').children.length)$('offers').textContent='Belum ada tautan.'
+ }
+ click('inbox',()=>{
+ r.digest++;save();modal.innerHTML='<h2>Ringkasan pesan</h2>'
+ r.events.forEach((e,i)=>{if(!scenes[i].domain){
+ const p=document.createElement('p');p.textContent=scenes[i].text+' · '+e.action;modal.append(p)
+ if(e.ack==null){const b=document.createElement('button');b.textContent='Saya lihat';b.onclick=()=>{mark(i);b.disabled=true;if(cur===i){cur=null;$('alert').innerHTML=''}};modal.append(b)}
+ }})
+ if(!r.events.some((_,i)=>!scenes[i].domain))modal.append('Belum ada pesan. ')
+ const b=document.createElement('button');b.textContent='Tutup';b.onclick=()=>modal.close();modal.append(b);modal.showModal()
+ })
+ modal.onclose=()=>{if(state?.stage==='work'&&current()===r)notify()}
+ r.events.forEach((e,i)=>{if(e.action==='Kirim'&&e.ack==null)pending.push(i)})
+ offers()
+ function tick(){
+ const t=sec(),left=lengthSec()-t
+ if(left<=0){r.elapsed=Math.floor(t);state.stage='survey';render();return}
+ if(t>=lengthSec()*.75&&!quiz){
+ quiz=true;window.scrollTo(0,0)
+ $('task').innerHTML='<h2>Kuis · '+l.title+'</h2><p>Pilihan tersimpan otomatis. Anda bisa mengubahnya hingga waktu habis.</p>'+l.quiz.slice(0,state.practice?1:8).map(([q,...opts],j)=>'<fieldset><legend>'+(j+1)+'. '+q+'</legend>'+opts.slice(0,3).map((v,k)=>'<label><input type="radio" name="q'+j+'" value="'+k+'" '+(r.answers[j]===k?'checked':'')+'>'+v+'</label>').join('')+'</fieldset>').join('')
+ $('task').onchange=e=>{r.answers[Number(e.target.name.slice(1))]=Number(e.target.value);save()}
+ }
+ const remaining=Math.ceil(quiz?left:left-lengthSec()*.25)
+ $('phase').textContent=quiz?'Kuis':'Membaca'
+ $('clock').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')
+ while(r.events.length<scenes.length){
+ const i=r.events.length,s=scenes[i],at=s.at*lengthSec()/1200
+ if(t<at)break
+ const action=r.enabled?s.action:s.domain?'Izinkan':'Kirim'
+ r.events.push({action,at,received:+t.toFixed(2),hidden:!!document.hidden,ack:null,opens:0,attempts:0})
+ if(action==='Kirim')pending.push(i)
+ if(s.domain)offers()
+ save()
+ }
+ notify()
+ }
+ timer=setInterval(tick,500);tick()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state?.stage==='work'){current().hidden++;save()}})
+function scale(id,title){
+ return '<fieldset><legend>'+title+'</legend><div class="range">'+[1,2,3,4,5].map(n=>'<label><input type="radio" required name="'+id+'" value="'+n+'">'+n+'</label>').join('')+'</div></fieldset>'
+}
+function survey(){
+ const r=current()
+ if(state.practice){page('<section><h1>Latihan selesai</h1><p>Jawaban latihan tidak diekspor. Kembali ke halaman awal bila sudah siap.</p>'+btn('finish','Kembali',true)+'</section>');click('finish',erase);return}
+ page('<section><h1>Bagaimana sesi ini?</h1><form id="survey"><p>1 = tidak terganggu · 5 = sangat terganggu</p>'+scale('d','Seberapa terganggu Anda saat belajar?')+(r.enabled?'<h2>Kemudahan penggunaan</h2><p>1 = sangat tidak setuju · 5 = sangat setuju</p>'+sus.map((t,i)=>scale('s'+i,(i+1)+'. '+t)).join(''):'')+'<button class="primary">'+(state.index?'Lihat ringkasan':'Simpan & lanjut')+'</button></form></section>')
+ $('survey').onsubmit=e=>{
+ e.preventDefault()
+ const data=new FormData(e.target)
+ r.distraction=Number(data.get('d'));r.sus=r.enabled?sus.map((_,i)=>Number(data.get('s'+i))):[]
+ if(!state.index){state.index=1;state.stage='ready'}else state.stage='done'
+ render()
+ }
+}
+function result(){
+ return {id:state.id,model:state.model,protocol:state.protocol,consent:state.consent,records:state.records.map(({start,...r})=>({...r,quiz:lessons[r.lesson].quiz.filter((q,i)=>q[4]===r.answers[i]).length}))}
+}
+function done(){
+ const out=result()
+ page('<section><div class="kicker">Dua sesi selesai</div><h1>Terima kasih!</h1><p>Unduh hasil dan serahkan file JSON kepada peneliti sesuai kesepakatan. Tidak ada pengiriman otomatis.</p><table><tr><th>Sesi</th><th>Kuis</th><th>Halaman dibuka</th></tr>'+out.records.map(r=>'<tr><td>'+(r.enabled?'DeepFocus':'Kontrol')+'</td><td>'+r.quiz+'/8</td><td>'+r.switches+'</td></tr>').join('')+'</table><div class="row">'+btn('export','Unduh hasil JSON',true)+btn('remove','Hapus dari perangkat')+'</div><details><summary>Jika unduhan tidak tersedia, salin hasil ini</summary><textarea id="raw" readonly rows="6"></textarea></details></section>')
+ const data=JSON.stringify(out,null,2)
+ $('raw').value=data
+ click('export',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='DeepFocus-'+out.id+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+ click('remove',()=>{if(confirm('Pastikan hasil sudah diunduh. Hapus data dari penyimpanan browser?'))erase()})
+}
+home()
+</script></html>

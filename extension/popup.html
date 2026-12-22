@@ -1,0 +1,25 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>DeepFocus</title>
+<style>
+*{box-sizing:border-box}body{width:360px;background:#f4f7f5;margin:0;color:#163832;font:15px/1.45 system-ui}main{padding:18px}header,.row{display:flex;gap:9px;align-items:center;justify-content:space-between}header{font-size:19px;margin-bottom:14px}header small{font-size:12px;background:#d7ede1;color:#0a5948;border-radius:18px;padding:4px 9px}
+.card{color:#fff;background:#0e4037;padding:18px;border-radius:18px;margin-bottom:12px}h1{font-size:24px;line-height:1.15;margin:0 0 8px}p{margin:8px 0}label{display:block;margin:9px 0}input,button,textarea,select{font:inherit;border:1px solid #a3bcb3;border-radius:10px;background:white;padding:10px;color:inherit;max-width:100%}
+input[type=checkbox]{accent-color:#07654d;height:17px;width:17px;vertical-align:middle}textarea,select,button{width:100%}button{font-weight:650;cursor:pointer}button:disabled{opacity:.55}button:hover{border-color:#00745c}button.main{background:#086650;color:white;border:none;margin:6px 0}details{border-top:1px solid #ceddd7;margin-top:14px;padding:10px 0}summary{font-weight:650;cursor:pointer}small{font-size:13px;color:#45615a}#clock{font-size:42px;font-weight:650;font-variant-numeric:tabular-nums}#error{color:#952f16}#answer{font-weight:650}#last{background:#e1eee6;padding:10px;border-radius:10px}#last:empty{display:none}a{color:#075948}
+</style>
+<main><header><b>◉ DeepFocus</b><small>Di perangkat ini</small></header>
+<div id="setup"><div class="card"><h1>Waktunya fokus.</h1>Empat perpindahan video pendek memicu peringatan. Enam memulai jeda dua menit.</div>
+<div class="row"><label>Aktivitas<select id="mode"><option>Belajar</option><option>Riset</option><option>Nonton</option></select></label><label>Menit<br><input id="minutes" type="number" min="1" max="180" value="25" required></label></div>
+<small>Memantau pergantian video di Shorts, Reels dan TikTok For You selama sesi. Akses situs diminta saat mulai.</small>
+<label><input id="wide" type="checkbox"> Ingatkan juga saat membuka halaman lain</label>
+<small id="privacy" hidden>Membutuhkan akses ke semua situs HTTPS yang didukung. Hanya halaman di luar empat platform video yang mendapat pengingat kategori. Judul dan domain diperiksa secara lokal. Tidak ada riwayat yang dikirim.</small>
+<button class="main" id="start">Mulai fokus</button><p id="last"></p></div>
+<div id="live" hidden><div class="card"><b id="activity"></b><div id="clock"></div><div id="counter"></div></div>
+<button class="main" id="pause">Istirahat 5 menit</button><button id="stop">Akhiri sesi</button><p><small id="status"></small></p></div>
+<p role="alert" id="error"></p>
+<details><summary>Periksa pesan secara manual</summary>
+<p><small>Ketik atau tempel isi pesan. Hasil hanya saran dan tidak mengubah notifikasi perangkat.</small></p>
+<textarea id="message" rows="3" maxlength="1500" placeholder="Isi pesan" aria-label="Isi pesan"></textarea>
+<label><input id="priority" type="checkbox"> Panggilan atau kontak prioritas</label>
+<div class="row"><button id="check">Periksa</button><button id="erase">Hapus</button></div><p role="status" id="answer"></p></details>
+<details><summary>Privasi dan bantuan</summary><p>Gunakan satu tab aktif. Perpindahan harus terdeteksi setelah roda mouse, gestur sentuh, atau tombol arah. Autoplay dan gestur tanpa video baru tidak dihitung. Jika situs berubah, deteksi bisa terlewat.</p>
+<p>Jika situs tidak terpantau, muat ulang tab. Mode Nonton mengizinkan streaming. Jeda belajar menghentikan pengingat, sedangkan timer utama tetap berjalan.</p>
+<button id="forget">Cabut izin dan hapus ringkasan</button></details>
+</main><script src="bundle.js"></script><script src="model.js"></script><script src="popup.js"></script></html>

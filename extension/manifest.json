@@ -1,0 +1,12 @@
+{
+  "manifest_version":3,
+  "name":"DeepFocus • Fokus belajar",
+  "description":"Timer, pengingat halaman, dan jeda video pendek di browser. Pemrosesan lokal tanpa akun.",
+  "version":"0.9.0",
+  "minimum_chrome_version":"102",
+  "permissions":["storage","scripting","alarms"],
+  "optional_host_permissions":["https://*/*"],
+  "action":{"default_popup":"popup.html","default_title":"DeepFocus"},
+  "background":{"service_worker":"worker.js"},
+  "content_security_policy":{"extension_pages":"script-src 'self'; object-src 'none'; connect-src 'none'"}
+}

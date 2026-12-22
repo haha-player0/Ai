@@ -1,5 +1,23 @@
 # DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa
 
+## Mulai dari browser desktop
+
+Untuk penggunaan harian, ikuti [panduan instalasi Chrome dan Edge](MULAI_DEEPFOCUS.txt). Gunakan folder extension yang dibundel, tanpa Python, akun, atau server. Lakukan pemuatan ulang ekstensi setelah pembaruan. Paket pengguna hanya berisi extension dan panduan. Jangan membagikan arsip riset kepada peserta.
+
+- Mulai fokus untuk mengaktifkan timer dan intervensi pada Shorts, Reels serta TikTok For You. Aturan diterapkan pada perpindahan yang terdeteksi dalam satu tab. Batas waktu pembatasan berlaku lintas feed selama sesi. Mode istirahat menangguhkan intervensi.
+- Opsi kategori halaman tambahan memakai model publik lokal dengan batas skor 0,75 untuk mengingatkan pengguna pada prediksi belanja, feed, atau streaming di luar mode Nonton. Keempat platform video ditangani khusus. Skor bukan probabilitas terkalibrasi. Situs lain tidak dikunci otomatis.
+- Pesan diperiksa secara manual di popup. Notifikasi sistem tetap berfungsi. Tidak ada integrasi Android atau WhatsApp.
+- Ekstensi hanya berjalan di HTTPS yang diizinkan dan tidak memakai layanan analitik. Untuk pengembangan, jalankan python build_extension.py setelah bobot berubah. Jalankan python -m unittest dengan Node 20+ untuk tes paritas dan alur simulasi. Pemeriksaan perangkat nyata tetap diperlukan.
+
+## Studi terkontrol opsional
+
+Buka DeepFocus_Uji.html secara lokal atau /uji di aplikasi Python. Ini jalur terpisah dengan skenario fiktif dan keputusan model yang dibekukan oleh pilot.py. Tutup ekstensi selama studi agar pengukuran tidak tercampur. Kode peserta tidak diperlukan untuk penggunaan harian. Latihan 60 detik tidak direkam. Gunakan satu tab dan satu perangkat. Kode P01 sampai P20 dialokasikan berurutan oleh fasilitator, satu kode per peserta. Gunakan persetujuan tertulis terpisah sebelum studi dan sepakati penyimpanan serta penghapusan hasil. Jangan menyertakan identitas dalam JSON.
+
+Kumpulkan JSON peserta yang bersedia ke private/pilot lalu jalankan python pilot_results.py. Berkas mentah tidak ditimpa. Hasil agregasi ulang menggantikan hasil.csv. Periksa keterlambatan, tab tersembunyi dan pemuatan ulang sebelum interpretasi. Pergantian tugas adalah pembukaan halaman simulasi, bukan pemantauan aktivitas komputer lain. Waktu respons sampai menekan Saya lihat dihitung sejak detik 620 dan dibatasi pada 580 detik jika tidak diakui. Laporkan juga jumlah respons yang hilang. SUS terjemahan kerja diisi hanya untuk kondisi DeepFocus. Wilcoxon hanya untuk 10–20 pasangan lengkap berurutan seimbang. Tes simulasi tidak dihitung sebagai partisipan manusia.
+
+
+## Laboratorium model lokal
+
 [Sampel publik 22 Desember dan metode evaluasi](RESEARCH_SAMPLE.md) · 1.500 SMS dan 1.200 judul dari klik peserta. Data baris tersedia di arsip lokal saja.
 
 Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka eksperimen model publik di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/deepfocus-context/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.

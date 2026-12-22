@@ -100,7 +100,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
-        if self.path!='/' or self.headers.get('Host')!='127.0.0.1:8765': return self.send_error(404)
+        if self.headers.get('Host')!='127.0.0.1:8765': return self.send_error(404)
+        if self.path=='/uji':
+            from pilot import FILE
+            return self.reply(FILE.read_bytes(),'text/html')
+        if self.path!='/':return self.send_error(404)
         self.reply(Path('index.html').read_bytes().replace(b'{{DATA}}',source.encode()).replace(b'{{CATALOG}}',json.dumps(activity.CATALOG).encode()),'text/html')
     def do_POST(self):
         if self.headers.get('Origin')!='http://127.0.0.1:8765' or self.path!='/api': return self.send_error(403)
