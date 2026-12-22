@@ -1,5 +1,9 @@
 # DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa
 
+## Android native
+
+Lihat [panduan Android](android/README.md) dan [catatan uji](android/TESTS.md). Beta desktop tetap tersedia terpisah.
+
 [Eksperimen neural 0.10 dan hasil per fungsi](NN_RESULTS.md) · Model halaman Tanh lokal dengan fallback. Untuk melatih ulang dan mengekspor bobot neural lihat laporan.
 Bobot extension/page_data.js tersedia dalam ZIP pribadi dan bisa dihasilkan dengan export_neural.py. Checkout Git tanpa bobot otomatis memakai model halaman sebelumnya.
 
