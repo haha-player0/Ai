@@ -1,0 +1,30 @@
+{
+  "seed": 12222026,
+  "raw_sms": 5574,
+  "conflicting_sms": 0,
+  "sms_split": {
+    "test": {
+      "ham": 1346,
+      "spam": 154
+    },
+    "train": {
+      "ham": 2605,
+      "spam": 290
+    },
+    "validation": {
+      "ham": 549,
+      "spam": 151
+    }
+  },
+  "sms_groups": 4752,
+  "paths": 6000,
+  "matched_pairs": 1811,
+  "pages": 1200,
+  "sha256": {
+    "messages_1500.csv": "2b79ce083d961fd75c6d74e041d5ebeb9602e7c2d4229955c920dcfb48c19ba6",
+    "sms_development.csv": "5c23ae72c8aae76158ba395bb279f9b99913d9c3539225af6c2b8e07292dcfdd",
+    "visits_1200.csv": "6f32f31299f1c2f0594d65ca6078118d6943e98fcd120c54a1f9af5f04404243",
+    "uci_sms.tsv": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "wikivisits.tsv": "5afe431efd9c90b3c94f521b0d05020170e6a34cf923de4df45d07ceae4c9084"
+  }
+}

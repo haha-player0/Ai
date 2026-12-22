@@ -1,5 +1,7 @@
 # DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa
 
+[Sampel publik 22 Desember dan metode evaluasi](RESEARCH_SAMPLE.md) · 1.500 SMS dan 1.200 judul dari klik peserta. Data baris tersedia di arsip lokal saja.
+
 Dua klasifikator membantu mahasiswa menyaring pesan dan menilai relevansi halaman saat belajar. [Buka eksperimen model publik di Colab](https://colab.research.google.com/github/haha-player0/Ai/blob/deepfocus-context/Attention_Fragmentation.ipynb). Gunakan **Runtime → Run all**, kemudian coba formulir di bagian 4. Gunakan contoh fiktif di cloud.
 
 **Eksperimen belum lolos target 95% per fungsi. Jangan merge.** Baca [hasil uji publik dan keterbatasan](PUBLIC_DATA.md) serta [catatan eksperimen dan protokol lapangan](EXPERIMENTS.md).
