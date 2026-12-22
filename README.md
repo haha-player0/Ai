@@ -1,5 +1,8 @@
 # DeepFocus · Penjaga Fokus Berbasis AI untuk Mengurangi Fragmentasi Perhatian Mahasiswa
 
+[Eksperimen neural 0.10 dan hasil per fungsi](NN_RESULTS.md) · Model halaman Tanh lokal dengan fallback. Untuk melatih ulang dan mengekspor bobot neural lihat laporan.
+Bobot extension/page_data.js tersedia dalam ZIP pribadi dan bisa dihasilkan dengan export_neural.py. Checkout Git tanpa bobot otomatis memakai model halaman sebelumnya.
+
 ## Mulai dari browser desktop
 
 Untuk penggunaan harian, ikuti [panduan instalasi Chrome dan Edge](MULAI_DEEPFOCUS.txt). Gunakan folder extension yang dibundel, tanpa Python, akun, atau server. Lakukan pemuatan ulang ekstensi setelah pembaruan. Paket pengguna hanya berisi extension dan panduan. Jangan membagikan arsip riset kepada peserta.

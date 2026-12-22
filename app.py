@@ -9,6 +9,8 @@ from pathlib import Path
 from uuid import uuid4
 import deepfocus as df
 import activity
+from page_inference import advise
+use_page_net=False
 
 db=sqlite3.connect('focus.sqlite')
 db.execute('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, session TEXT, seconds REAL, mode TEXT, task TEXT, label TEXT, score REAL, action TEXT, correction TEXT)')
@@ -61,12 +63,16 @@ def process(data):
         text=data['text'].strip()
         domain=data.get('domain','').strip() if op=='halaman' else ''
         if not text or (op=='halaman' and not df.host(domain)): raise ValueError()
-        label,score=df.predict(models[op],text,domain)
+        guarded=False
+        if use_page_net and op=='halaman':
+            label,score,guarded=advise(models[op],text,domain,mode)
+        else:
+            label,score=df.predict(models[op],text,domain)
         action=df.policy(op,label,score,mode,data.get('priority'),data.get('call'),text,models[op])
         key=uuid4().hex
         db.execute('INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)',(key,sid,now-s['start'],mode,op,label,score,action,''))
         db.commit()
-        reason=('Istirahat' if mode=='Istirahat' else
+        reason=('Pengaman halaman' if guarded else 'Istirahat' if mode=='Istirahat' else
                 'Panggilan' if op=='pesan' and data.get('call') else
                 'Kontak prioritas' if op=='pesan' and data.get('priority') else
                 'Skor rendah' if score<.55 else
@@ -123,5 +129,7 @@ if __name__=='__main__':
     candidate=df.candidate_specs() if '--candidate' in sys.argv else None
     if candidate:source='Kandidat eksperimen · Belum lolos validasi'
     models={t:(df.train(t,folder) if folder else df.deployed(t,candidate)) for t in df.LABELS}
+    use_page_net=(Path(__file__).parent/'extension/page_data.js').is_file() and folder is None and candidate is None and '--baseline' not in sys.argv
+    if use_page_net:source='Pesan standar · Halaman neural dengan pengaman'
     print('Buka http://127.0.0.1:8765',flush=True)
     HTTPServer(('127.0.0.1',8765),Handler).serve_forever()

@@ -14,8 +14,9 @@ const api={runtime:{getURL:x=>'extension:'+x,onMessage:listener},
  alarms:{clear:noop,create:noop,onAlarm:listener},tabs:{query:async()=>[],onRemoved:listener,onUpdated:listener},action:{setBadgeText:noop,setBadgeBackgroundColor:noop}}
 const env={chrome:api,URL,Date:{now:()=>time},importScripts:()=>{},TextEncoder,Blob,Response,DecompressionStream,atob}
 vm.createContext(env)
-vm.runInContext(src('bundle')+'\n'+src('model')+'\n'+src('worker'),env)
+vm.runInContext(src('bundle')+'\n'+src('model')+'\n'+(fs.existsSync('extension/page_data.js')?src('page_data'):'')+'\n'+src('page_net')+'\n'+src('worker'),env)
 await env.command({op:'start',minutes:25,mode:'Belajar',wide:true},popup)
+assert.equal(typeof (await env.command({op:'page',title:'Project templates'}, {url:'https://example.org/templates',tab:{id:9},frameId:0})).alert,'boolean')
 const doc={hidden:false,addEventListener(){},documentElement:{append:h=>overlay=h},querySelectorAll:()=>[],
  createElement:()=>({dataset:{},style:{},remove(){overlay=null},attachShadow:()=>({querySelector:()=>({after(){}})})})}
 const win={document:doc,location,history:{length:2},Date:env.Date,performance:{now:()=>time},

@@ -1,0 +1,13 @@
+{
+  "Stanford.csv": "ed0a6acfa3ab167107e7cc1f740a02b96dfd75e8b5dc276dea12cfe8e219a5ec",
+  "kamus.csv": "da43eb1a6c48431cddaaecdc792db6bce955452c1f6bcceb8a49c3504a848074",
+  "messages_1500.csv": "2b79ce083d961fd75c6d74e041d5ebeb9602e7c2d4229955c920dcfb48c19ba6",
+  "nn_sites.json": "aa37758fdd9693f78593da387a2e5d8d06beccd93f915997aade044f138efd49",
+  "other.csv": "403301d079abcea1acc318b7a63f766658350dbc0e85eead79f7befc65aa48c3",
+  "routes.json": "1e992964cc7de17cc21ccf2d93fb506e4eac11bdb10e965f3536a9c29b860bf9",
+  "sms.csv": "d62a239007a4472519bfc282772c8b5e48deae53fbd87f01ed5a0640a0db0fea",
+  "sms_development.csv": "5c23ae72c8aae76158ba395bb279f9b99913d9c3539225af6c2b8e07292dcfdd",
+  "uci_sms.tsv": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+  "visits_1200.csv": "6f32f31299f1c2f0594d65ca6078118d6943e98fcd120c54a1f9af5f04404243",
+  "web.json": "1599fc74039ac366c37fc4713b608bdbf49bb13f0eb7020e77633537bfedb355"
+}

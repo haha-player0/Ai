@@ -1,4 +1,5 @@
-importScripts('bundle.js','model.js')
+importScripts('bundle.js','model.js','page_net.js')
+try { importScripts('page_data.js') } catch { console.info('DeepFocus uses the baseline page model') }
 const modes=['Belajar','Riset','Nonton']
 const session=chrome.storage.session
 const social=['youtube.com','instagram.com','facebook.com','tiktok.com']
@@ -68,7 +69,7 @@ async function command(m,sender){
   return {count:f.count,until:s.until}
  }
  if(m.op==='page'&&s.wide){
-  const p=await classify('halaman',String(m.title||'').slice(0,320),host)
+  const p=await pageAdvice(String(m.title||'').slice(0,320),host,url.pathname)
   const alert=p.score>=.75&&(p.i===3||p.i===4||(p.i===2&&s.mode!=='Nonton'))
   if(alert){s.pages++;await session.set({s})}
   return {alert,label:p.label,score:p.score}

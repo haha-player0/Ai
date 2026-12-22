@@ -1,4 +1,4 @@
-DeepFocus 0.9 • Beta desktop untuk Chrome dan Microsoft Edge
+DeepFocus 0.10 • Beta desktop untuk Chrome dan Microsoft Edge
 
 1. Ekstrak ZIP ke folder permanen. Jangan hapus folder itu setelah terpasang.
 2. Buka chrome://extensions atau edge://extensions di kolom alamat.
@@ -11,7 +11,7 @@ Coba di komputer sendiri
 • Buka YouTube Shorts. Geser satu per satu sampai video benar-benar berubah. Video awal tidak dihitung.
 • Perpindahan ke-4 memunculkan peringatan. Jika diteruskan sampai ke-6, feed dijeda selama dua menit.
 • Profil, toko, dan video biasa tetap dapat digunakan. Tombol Kembali atau Akhiri sesi tersedia.
-• Pilih opsi pengingat halaman lain bila ingin mencoba klasifikasi judul dan domain di situs HTTPS lain.
+• Pilih opsi pengingat halaman lain bila ingin mencoba klasifikasi neural judul, domain dan jenis halaman dari rute umum di situs HTTPS lain.
 • Periksa pesan dengan mengetik atau menempel teks pada popup. Hasil hanya saran. Jangan andalkan fitur ini untuk keadaan darurat.
 
 Batas beta
