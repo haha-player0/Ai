@@ -1,11 +1,14 @@
-DeepFocus 0.10 • Beta desktop untuk Chrome dan Microsoft Edge
+DeepFocus 0.11 • Beta desktop untuk Chrome dan Microsoft Edge
 
 1. Ekstrak ZIP ke folder permanen. Jangan hapus folder itu setelah terpasang.
 2. Buka chrome://extensions atau edge://extensions di kolom alamat.
 3. Aktifkan Developer mode / Mode pengembang. Klik Load unpacked / Muat yang belum dipaketkan.
 4. Pilih folder extension yang berisi manifest.json. Sematkan DeepFocus lewat menu ekstensi.
 5. Klik ikon DeepFocus. Pilih aktivitas dan durasi. Klik Mulai fokus dan setujui izin situs bila sesuai.
-6. Biarkan popup tertutup selama bekerja. Klik ikon lagi untuk melihat waktu atau mengakhiri sesi.
+6. Tutup popup. Deteksi otomatis berjalan di tab yang diizinkan, termasuk tab yang dibuka saat sesi berlangsung. Tidak perlu memasukkan jumlah scroll atau membuka pemeriksaan pesan.
+7. Untuk mengecek, klik ikon di tab feed. Status Deteksi otomatis aktif menampilkan jumlah perpindahan tab itu. Jika tab belum terpantau, periksa izin situs lalu muat ulang tab. Saat istirahat, hitungan direset.
+
+Jika sudah memasang versi lama, ekstrak ke folder yang sama, muat ulang ekstensi di pengelola ekstensi lalu muat ulang tab video dan mulai sesi baru.
 
 Coba di komputer sendiri
 • Buka YouTube Shorts. Geser satu per satu sampai video benar-benar berubah. Video awal tidak dihitung.
@@ -16,7 +19,7 @@ Coba di komputer sendiri
 
 Batas beta
 • Pemantauan hanya di browser desktop selama sesi. Tidak bisa membaca notifikasi ponsel, aplikasi Android, aplikasi chat, atau situs internal browser.
-• Deteksi mengandalkan alamat video atau pemutar aktif serta roda mouse, tombol arah dan sentuhan. Autoplay, koneksi lambat, tampilan situs yang berubah, tab yang dimuat ulang dan tombol navigasi situs bisa memengaruhi hitungan. Jika tidak bekerja, muat ulang halaman. Sesi berakhir jika browser ditutup sepenuhnya.
+• Deteksi mengandalkan alamat video atau pemutar aktif serta roda mouse, tombol arah, sentuhan atau tombol video berikutnya yang dikenali. Autoplay, koneksi lambat, tampilan situs yang berubah, tab yang dimuat ulang dan tombol navigasi situs bisa memengaruhi hitungan. Jika tidak bekerja, muat ulang halaman. Sesi berakhir jika browser ditutup sepenuhnya.
 • Belum diuji langsung pada situs produksi. Model bisa salah. Pengingat halaman dapat diabaikan.
 • Izin situs dibutuhkan untuk mengenali pergantian konten. Izin luas bersifat opsional. Ekstensi tidak mengirim data ke server dan tidak menyimpan isi pesan atau riwayat penelusuran ke disk. Selama sesi, domain feed, waktu dan hitungan sementara disimpan dalam memori browser. Opsi Privasi dan bantuan dapat mencabut izin serta menghapus ringkasan.
 • Untuk menghapus, buka pengelola ekstensi, pilih DeepFocus dan Hapus. Muat ulang tab untuk membersihkan tampilan lama.

@@ -7,6 +7,7 @@ Bobot extension/page_data.js tersedia dalam ZIP pribadi dan bisa dihasilkan deng
 
 Untuk penggunaan harian, ikuti [panduan instalasi Chrome dan Edge](MULAI_DEEPFOCUS.txt). Gunakan folder extension yang dibundel, tanpa Python, akun, atau server. Lakukan pemuatan ulang ekstensi setelah pembaruan. Paket pengguna hanya berisi extension dan panduan. Jangan membagikan arsip riset kepada peserta.
 
+- Versi 0.11 memantau feed otomatis selama sesi, termasuk saat popup ditutup. Buka ikon untuk melihat status deteksi dan hitungan per tab. Istirahat mereset hitungan. Tidak perlu memasukkan contoh aktivitas. Pengujian otomatis memakai simulasi DOM dan API ekstensi.
 - Mulai fokus untuk mengaktifkan timer dan intervensi pada Shorts, Reels serta TikTok For You. Aturan diterapkan pada perpindahan yang terdeteksi dalam satu tab. Batas waktu pembatasan berlaku lintas feed selama sesi. Mode istirahat menangguhkan intervensi.
 - Opsi kategori halaman tambahan memakai model publik lokal dengan batas skor 0,75 untuk mengingatkan pengguna pada prediksi belanja, feed, atau streaming di luar mode Nonton. Keempat platform video ditangani khusus. Skor bukan probabilitas terkalibrasi. Situs lain tidak dikunci otomatis.
 - Pesan diperiksa secara manual di popup. Notifikasi sistem tetap berfungsi. Tidak ada integrasi Android atau WhatsApp.

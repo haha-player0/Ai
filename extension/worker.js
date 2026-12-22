@@ -46,6 +46,10 @@ async function command(m,sender){
  if(popup&&m.op==='stop'){await end(s);return {active:false}}
  if(popup&&m.op==='pause'){
   s.pause=s.pause>now?0:Math.min(s.end,now+300000)
+  if(s.pause){
+   const keys=Object.keys(await session.get(null)).filter(k=>/^f[0-9]+$/.test(k))
+   if(keys.length)await session.remove(keys)
+  }
   await session.set({s})
   if(s.pause)await chrome.alarms.create('resume',{when:s.pause})
   else await chrome.alarms.clear('resume')
@@ -89,5 +93,5 @@ chrome.alarms.onAlarm.addListener(a=>enqueue(async()=>{
 }))
 chrome.tabs.onRemoved.addListener(id=>session.remove('f'+id))
 chrome.tabs.onUpdated.addListener((id,change)=>{
- if(change.url&&!/^https:\/\/([^/]+\.)?(youtube\.com\/shorts\/|instagram\.com\/reels?\/|facebook\.com\/reels?\/|tiktok\.com\/)/.test(change.url))session.remove('f'+id)
+ if(change.url&&!/^https:\/\/([^/]+\.)?(youtube\.com\/shorts\/|instagram\.com\/reels?\/|facebook\.com\/reels?\/|tiktok\.com\/(?:foryou\/?)?(?:[?#]|$))/.test(change.url))session.remove('f'+id)
 })

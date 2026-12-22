@@ -7,11 +7,11 @@ input[type=checkbox]{accent-color:#07654d;height:17px;width:17px;vertical-align:
 <main><header><b>◉ DeepFocus</b><small>Di perangkat ini</small></header>
 <div id="setup"><div class="card"><h1>Waktunya fokus.</h1>Empat perpindahan video pendek memicu peringatan. Enam memulai jeda dua menit.</div>
 <div class="row"><label>Aktivitas<select id="mode"><option>Belajar</option><option>Riset</option><option>Nonton</option></select></label><label>Menit<br><input id="minutes" type="number" min="1" max="180" value="25" required></label></div>
-<small>Memantau pergantian video di Shorts, Reels dan TikTok For You selama sesi. Akses situs diminta saat mulai.</small>
+<small>Otomatis memantau pergantian video di Shorts, Reels dan TikTok For You selama sesi. Akses situs diminta saat mulai.</small>
 <label><input id="wide" type="checkbox"> Ingatkan juga saat membuka halaman lain</label>
 <small id="privacy" hidden>Membutuhkan akses ke semua situs HTTPS yang didukung. Hanya halaman di luar empat platform video yang mendapat pengingat kategori. Model neural memeriksa judul, domain dan segmen umum alamat halaman secara lokal. Tidak ada riwayat yang dikirim.</small>
 <button class="main" id="start">Mulai fokus</button><p id="last"></p></div>
-<div id="live" hidden><div class="card"><b id="activity"></b><div id="clock"></div><div id="counter"></div></div>
+<div id="live" hidden><div class="card"><b id="activity"></b><div id="clock"></div><div id="counter"></div><strong id="sensor" role="status"></strong></div>
 <button class="main" id="pause">Istirahat 5 menit</button><button id="stop">Akhiri sesi</button><p><small id="status"></small></p></div>
 <p role="alert" id="error"></p>
 <details><summary>Periksa pesan secara manual</summary>

@@ -1,7 +1,7 @@
 (()=>{
  if(globalThis.__dfActive){globalThis.__dfActive();return}
  const send=m=>chrome.runtime.sendMessage(m).catch(()=>({}))
- let s=null,host=null,box=null,prev=null,gesture=0,seen='',loop,previousY,epoch=0
+ let s=null,host=null,box=null,prev=null,gesture=0,seen='',loop,previousY,epoch=0,missingSince=null
  const domain=location.hostname.replace(/^www\./,'')
  const is=h=>domain===h||domain.endsWith('.'+h)
  function feed(){
@@ -12,7 +12,9 @@
   if(found)return found[1]
   if((is('tiktok.com')&&/^\/(?:foryou\/?)?$/.test(path))||((is('instagram.com')||is('facebook.com'))&&/^\/reels?\/?$/.test(path))){
    const v=[...document.querySelectorAll('video')].find(v=>{const b=v.getBoundingClientRect();return b.width>100&&b.height>100&&b.top<innerHeight*.5&&b.bottom>innerHeight*.5})
-   if(v)return v.closest('article,[data-e2e="recommend-list-item-container"]')?.querySelector('a[href*="/video/"],a[href*="/reel/"]')?.href||v.currentSrc||null
+   // Keep the previous item while a virtualized feed swaps video elements.
+   const link=v?.closest('article,[data-e2e="recommend-list-item-container"]')?.querySelector('a[href*="/video/"],a[href*="/reel/"],a[href*="/reels/"]')
+   return link?.href?.split(/[?#]/)[0]||v?.currentSrc||undefined
   }
   return null
  }
@@ -37,10 +39,17 @@
  }
  const active=()=>s&&s.end>Date.now()&&s.pause<=Date.now()
  function input(e){
-  if(!e.isTrusted||!active()||document.hidden||!prev||s.until>Date.now())return
+  if(!e.isTrusted||!active()||document.hidden||s.until>Date.now())return
   if(e.target?.closest?.('input,textarea,[contenteditable=true],[role=dialog]'))return
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.type==='click'&&!e.target?.closest?.(
+   '#navigation-button-down,#navigation-button-up,[data-e2e="arrow-right"],[data-e2e="arrow-left"],button[aria-label="Next video" i],button[aria-label="Previous video" i],[role="button"][aria-label="Video berikutnya" i],[role="button"][aria-label="Video sebelumnya" i]'
+  ))return
   if(e.type==='keydown'&&!['ArrowDown','ArrowUp','PageUp','PageDown'].includes(e.key))return
   if(e.type==='wheel'&&Math.abs(e.deltaY)<8)return
+  // Flush a pending navigation before a second gesture arrives between polls.
+  if(e.type!=='touchend')check()
+  if(!prev)return
   if(e.type==='touchstart'){previousY=e.touches[0]?.clientY;return}
   if(e.type==='touchend'&&!(Math.abs(previousY-e.changedTouches[0]?.clientY)>40))return
   gesture=performance.now()+1250
@@ -49,17 +58,22 @@
   if(!active()){hide();gesture=0;return}
   if(document.hidden)return
   const item=feed()
-  if(item){
+  if(item===undefined&&prev){
+   missingSince??=performance.now()
+   if(performance.now()-missingSince<1250&&s.until<=Date.now())return
+  }
+  missingSince=null
+  if(item||(item===undefined&&s.until>Date.now())){
    seen=''
    if(s.until>Date.now()){
     if(host?.dataset.kind!=='lock')overlay('lock','Saatnya kembali fokus','')
     box.textContent='Feed dijeda '+Math.ceil((Math.min(s.until,s.end)-Date.now())/1000)+' detik. Halaman lain tetap bisa dipakai.'
     document.querySelectorAll('video').forEach(v=>{if(!v.paused)v.pause()})
    }else if(host?.dataset.kind==='lock'||host?.dataset.kind==='page')hide()
-   if(prev&&item!==prev&&gesture>performance.now()&&s.until<=Date.now()){
+   if(item&&prev&&item!==prev&&gesture>performance.now()&&s.until<=Date.now()){
     const token=epoch
     send({op:'move'}).then(r=>{
-     if(token!==epoch||!active()||!feed())return
+     if(token!==epoch||!active()||feed()===null)return
      if(r.until>Date.now()){s.until=r.until;check()}
      else if(r.count===4)overlay('warn','Sudah empat kali berpindah','Berhenti dulu? Dua perpindahan lagi akan menjeda feed selama dua menit.')
     })
@@ -81,16 +95,22 @@
  }
  async function refresh(){
   const token=++epoch
-  clearInterval(loop);hide();prev=null;gesture=0;seen=''
+  clearInterval(loop);hide();missingSince=null;previousY=undefined;prev=null;gesture=0;seen=''
   const result=await send({op:'status'})
   if(token!==epoch)return
   s=result.active?result.s:null
   if(!s)return
-  check();loop=setInterval(()=>{if(!chrome.runtime?.id||s.end<=Date.now()){clearInterval(loop);hide();s=null}else check()},250)
+  check();loop=setInterval(()=>{if(!chrome.runtime?.id||s.end<=Date.now()){clearInterval(loop);hide();s=null}else check()},100)
  }
  globalThis.__dfActive=refresh
- for(const event of ['wheel','touchstart','touchend','keydown'])addEventListener(event,input,{capture:true,passive:true})
+ for(const event of ['wheel','touchstart','touchend','keydown','click'])addEventListener(event,input,{capture:true,passive:true})
  document.addEventListener('visibilitychange',()=>{gesture=0;if(!document.hidden)check()})
- chrome.runtime.onMessage.addListener(m=>{if(m.type==='refresh')refresh()})
+ chrome.runtime.onMessage.addListener((m,_,reply)=>{
+  if(m.type==='refresh')refresh()
+  if(m.type==='probe'){
+   const item=active()?feed():null
+   reply({feed:!!item,loading:item===undefined,watching:!!active()})
+  }
+ })
  refresh()
 })()

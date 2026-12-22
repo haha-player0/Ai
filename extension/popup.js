@@ -1,6 +1,18 @@
 const $=id=>document.getElementById(id)
 const sites=['youtube.com','instagram.com','facebook.com','tiktok.com'].map(h=>'https://*.'+h+'/*')
 let current=null,busy=false
+async function sensor(){
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
+ if(!tab?.id)return 'Tidak ada tab aktif'
+ const probe=await chrome.tabs.sendMessage(tab.id,{type:'probe'},{frameId:0}).catch(()=>null)
+ if(!probe?.watching)return 'Tab belum terpantau · cek izin atau muat ulang situs yang didukung'
+ if(probe.loading)return 'Menunggu video feed'
+ if(!probe.feed)return 'Tidak ada feed pendek terdeteksi'
+ const id='f'+tab.id
+ const f=(await chrome.storage.session.get(id))[id]
+ const count=f&&f.time>=current?.until?f.count:0
+ return 'Deteksi otomatis aktif · '+count+' perpindahan'
+}
 const fmt=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
 function tick(){
  if(!current)return
@@ -23,6 +35,7 @@ async function refresh(){
  $('setup').hidden=!!s;$('live').hidden=!s
  $('last').textContent=last?'Sesi terakhir · '+last.minutes+' menit, '+last.warn+' peringatan, '+last.locks+' jeda feed, '+last.pages+' pengingat halaman.':''
  tick()
+ $('sensor').textContent=!s?'':s.pause>Date.now()?'Deteksi dijeda':s.until>Date.now()?'Jeda feed aktif':await sensor()
 }
 function bind(id,fn){
  $(id).onclick=async()=>{
@@ -55,4 +68,6 @@ bind('check',async()=>{
 })
 $('erase').onclick=()=>{$('message').value='';$('answer').textContent='';$('priority').checked=false}
 refresh().catch(e=>$('error').textContent=e.message)
-setInterval(tick,1000)
+setInterval(()=>{
+ if(current&&!busy)refresh().catch(()=>{$('sensor').textContent='Status belum tersedia'})
+},1000)
