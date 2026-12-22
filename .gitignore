@@ -11,5 +11,9 @@ __pycache__/
 .venv/
 extension/page_data.js
 android/out/
+android/.gradle/
+android/local.properties
+android/build/
+android/*/build/
 *.apk
 *.jks
